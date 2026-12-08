@@ -10,7 +10,192 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css" />
+  <style>
+/* Yggdrasil landing page. Tokens first, then base, layout, components, motion. */
+:root {
+  --red-900: #7F0F0F; --red-800: #B71C1C; --red-700: #C62828; --red-500: #E53935;
+  --red-100: #FFCDD2; --red-50: #FFEBEE;
+  --bg: #FBF8F8; --card: #fff; --ink: #231516; --muted: #6E5E5F; --line: #EBDADB;
+  --shadow: 0 10px 30px -12px rgba(183, 28, 28, .25);
+  --r: 16px;
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1112; --card: #251819; --ink: #F6E9E9; --muted: #B79E9F; --line: #3A2628; --red-50: #3A1E20;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--red-500); outline-offset: 2px; border-radius: 6px; }
+.muted { color: var(--muted); font-size: .9rem; display: block; }
+
+/* ── Background: blobs, drops, watermark ── */
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+.blob--a { width: 420px; height: 420px; background: var(--red-100); top: -120px; right: -80px; }
+.blob--b { width: 360px; height: 360px; background: var(--red-50); bottom: -100px; left: -80px; }
+.drop { position: absolute; bottom: -40px; width: 14px; height: 14px; background: var(--red-500); opacity: .22; border-radius: 0 50% 50% 50%; transform: rotate(45deg); animation: rise 16s linear infinite; }
+.drop--1 { left: 8%; animation-delay: 0s; } .drop--2 { left: 24%; animation-delay: -4s; width: 10px; height: 10px; }
+.drop--3 { left: 46%; animation-delay: -8s; } .drop--4 { left: 63%; animation-delay: -2s; width: 18px; height: 18px; }
+.drop--5 { left: 79%; animation-delay: -11s; width: 10px; height: 10px; } .drop--6 { left: 92%; animation-delay: -6s; }
+@keyframes rise { to { transform: translateY(-115vh) rotate(45deg); } }
+.watermark {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  font: 800 clamp(64px, 17vw, 260px)/1 var(--font-head); letter-spacing: .04em;
+  color: var(--red-700); opacity: .045; white-space: nowrap; user-select: none;
+}
+
+/* ── Nav ── */
+.nav {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px) 12px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 700 1.25rem var(--font-head); color: var(--red-700); }
+.brand__mark { width: 26px; height: 26px; }
+.nav__links { display: flex; gap: clamp(12px, 3vw, 28px); }
+.nav__links a { text-decoration: none; font-weight: 500; color: var(--muted); padding: 6px 2px; border-bottom: 2px solid transparent; }
+.nav__links a:hover { color: var(--red-700); border-color: var(--red-500); }
+
+/* ── Hero ── */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 32px; align-items: center; padding: clamp(32px, 7vw, 88px) clamp(16px, 4vw, 48px) 24px; max-width: 1180px; margin: 0 auto; position: relative; }
+.hero__title { font-size: clamp(2.2rem, 5.4vw, 4rem); font-weight: 800; letter-spacing: -.02em; }
+.hero__title span { color: var(--red-700); }
+.hero__text { max-width: 54ch; color: var(--muted); font-size: 1.08rem; margin: 20px 0 28px; }
+.hero__cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.art svg { width: 100%; height: auto; display: block; }
+.pulse { grid-column: 1 / -1; width: 100%; height: 56px; overflow: visible; }
+.pulse path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pulse__ghost { stroke: var(--red-100); }
+.pulse__line { stroke: var(--red-500); filter: drop-shadow(0 0 4px rgba(229, 57, 53, .55)); }
+.pulse__sweep { animation: sweep 2.8s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes sweep { from { transform: translateX(-180px); } to { transform: translateX(600px); } }
+.flow { animation: flow 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.float-big { animation: floaty 5s ease-in-out infinite; transform-box: fill-box; }
+@keyframes floaty { 50% { translate: 0 -10px; } }
+.bob { animation: floaty 3.5s ease-in-out infinite; }
+.tw { animation: twinkle 3s ease-in-out infinite; } .t1 { animation-delay: -1s; } .t2 { animation-delay: -2s; } .t3 { animation-delay: -.5s; }
+@keyframes twinkle { 50% { opacity: .1; } }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px;
+  border: 1.5px solid var(--red-700); border-radius: 999px; background: var(--red-700); color: #fff;
+  font: 600 .98rem var(--font-body); text-decoration: none; cursor: pointer; transition: background .2s, transform .15s, box-shadow .2s;
+}
+.btn:hover { background: var(--red-800); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .7; cursor: progress; }
+.btn--ghost { background: transparent; color: var(--red-700); }
+.btn--ghost:hover { background: var(--red-50); box-shadow: none; }
+.btn--block { width: 100%; margin-top: 10px; }
+.btn__arrow { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.btn:hover .btn__arrow { transform: translateX(3px); }
+.btn__spinner { display: none; width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.btn.is-loading .btn__spinner { display: inline-block; } .btn.is-loading .btn__label { display: none; }
+@keyframes spin { to { rotate: 360deg; } }
+
+/* ── Sections ── */
+.section { max-width: 1180px; margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(16px, 4vw, 48px) 0; }
+.section__head { margin-bottom: 28px; }
+.section__head h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.section__head p { color: var(--muted); margin: 8px 0 0; max-width: 60ch; }
+
+/* ── Portals ── */
+.portals { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
+.roles { display: grid; gap: 14px; }
+.role {
+  display: flex; gap: 16px; text-align: left; width: 100%; padding: 20px; background: var(--card); color: inherit;
+  border: 1.5px solid var(--line); border-radius: var(--r); cursor: pointer; font: inherit; transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.role:hover { border-color: var(--red-100); }
+.role[aria-checked="true"] { border-color: var(--red-700); background: var(--red-50); box-shadow: var(--shadow); }
+.role__icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--red-50); color: var(--red-700); }
+.role[aria-checked="true"] .role__icon { background: var(--red-700); color: #fff; }
+.role__icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.role__body { display: grid; gap: 4px; }
+.role__body strong { font: 700 1.1rem var(--font-head); }
+.role__desc { color: var(--muted); font-size: .95rem; }
+.role__list { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
+.shiny { color: var(--red-800); background: linear-gradient(100deg, var(--red-800) 30%, #FF8A80 50%, var(--red-800) 70%) 0 0 / 200% 100% text; -webkit-text-fill-color: transparent; animation: shine 2.8s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-shadow: var(--shadow); position: sticky; top: 92px; }
+.card__head { margin-bottom: 18px; }
+.card__head h3 { font-size: 1.5rem; }
+.card__head p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+.card__foot { margin: 18px 0 0; text-align: center; font-size: .92rem; color: var(--muted); }
+.link { color: var(--red-700); font-weight: 600; }
+.field { margin-bottom: 14px; }
+label { display: block; font-weight: 500; font-size: .9rem; margin-bottom: 6px; }
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit;
+}
+input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px rgba(198, 40, 40, .15); }
+.control { position: relative; }
+.control input { padding-right: 70px; }
+.toggle { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--red-700); font: 600 .85rem var(--font-body); cursor: pointer; }
+.error { min-height: 1.1em; margin: 4px 0 0; font-size: .82rem; color: var(--red-800); }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; background: var(--red-50); color: var(--red-800); border: 1px solid var(--red-100); font-size: .92rem; }
+.alert[hidden] { display: none; }
+.alert svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; color: var(--muted); font-size: .85rem; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.user { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; }
+.user strong { display: block; overflow-wrap: anywhere; }
+.user__photo, .user__avatar { width: 48px; height: 48px; border-radius: 50%; flex: none; object-fit: cover; }
+.user__avatar { display: grid; place-items: center; background: var(--red-700); color: #fff; font: 700 1.2rem var(--font-head); }
+[hidden] { display: none !important; }
+
+/* ── Map ── */
+.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px; }
+.map-layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+#map { height: 520px; border-radius: var(--r); border: 1px solid var(--line); box-shadow: var(--shadow); z-index: 0; }
+.bank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; max-height: 520px; overflow-y: auto; }
+.bank, .bank-empty { padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.bank { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; transition: border-color .2s; }
+.bank:hover { border-color: var(--red-700); }
+.bank strong { display: block; font-family: var(--font-head); }
+.bank__dist { text-align: right; white-space: nowrap; } .bank__dist b { color: var(--red-700); }
+.bank-empty { color: var(--muted); font-size: .92rem; border-style: dashed; }
+.pin span { display: block; width: 26px; height: 26px; background: var(--red-700); border: 3px solid #fff; border-radius: 50% 50% 50% 0; rotate: -45deg; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.foot { margin-top: 96px; padding: 28px 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .hero, .portals, .map-layout { grid-template-columns: 1fr; }
+  .card { position: static; }
+  #map { height: 380px; }
+  .bank-list { max-height: none; }
+}
+@media (max-width: 520px) { .nav__links { gap: 12px; font-size: .88rem; } .brand span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── Smooth-scroll extras: progress bar, active nav link, back-to-top ── */
+.progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 30; background: var(--red-700); transform: scaleX(0); transform-origin: 0 50%; }
+.nav__links a.is-active { color: var(--red-700); border-color: var(--red-700); }
+.to-top {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 20; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--red-700); color: #fff; box-shadow: var(--shadow); cursor: pointer; transition: opacity .25s, translate .25s, background .2s;
+}
+.to-top:hover { background: var(--red-800); }
+.to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.to-top.is-hidden { opacity: 0; translate: 0 12px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pulse__line { mask: none; } }
+  </style>
 </head>
 <body>
   <!-- Background: blobs, floating drops and the YGGDRASIL watermark (decorative) -->
@@ -199,8 +384,343 @@
   <footer class="foot">© <span id="year"></span> Yggdrasil · Community blood donor registry and emergency request system</footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Firebase config + app logic are ES modules (Firebase Web SDK v10 modular) -->
-  <script src="js/smooth-scroll.js"></script>
-  <script type="module" src="js/app.js"></script>
+  <script>
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+  let raf = 0;
+
+  const navOffset = () => (document.querySelector(".nav")?.offsetHeight ?? 0) + 8;
+
+  function scrollToY(y, done) {
+    cancelAnimationFrame(raf);
+    const start = window.scrollY;
+    const max = root.scrollHeight - innerHeight;
+    const target = Math.max(0, Math.min(y, max));
+    const dist = target - start;
+    if (reduce.matches || Math.abs(dist) < 2) { root.style.scrollBehavior = "auto"; scrollTo(0, target); root.style.scrollBehavior = ""; done?.(); return; }
+
+    const dur = Math.min(1100, 450 + Math.abs(dist) * 0.25);
+    const t0 = performance.now();
+    root.style.scrollBehavior = "auto";
+    const cancel = () => { cancelAnimationFrame(raf); root.style.scrollBehavior = ""; };
+    addEventListener("wheel", cancel, { once: true, passive: true });
+    addEventListener("touchstart", cancel, { once: true, passive: true });
+
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      scrollTo(0, start + dist * ease(p));
+      if (p < 1) raf = requestAnimationFrame(step);
+      else { root.style.scrollBehavior = ""; done?.(); }
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  function goTo(id, push = true) {
+    const el = id === "top" || id === "" ? document.body : document.getElementById(id);
+    if (!el) return;
+    const y = id === "top" || id === "" ? 0 : el.getBoundingClientRect().top + scrollY - navOffset();
+    scrollToY(y, () => {
+      if (el.id) { el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
+    });
+    if (push) history.replaceState(null, "", id && id !== "top" ? `#${id}` : location.pathname + location.search);
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    if (id && id !== "top" && !document.getElementById(id)) return;
+    e.preventDefault();
+    goTo(id);
+  });
+
+  addEventListener("load", () => { if (location.hash.length > 1) setTimeout(() => goTo(decodeURIComponent(location.hash.slice(1)), false), 60); });
+
+  const bar = document.getElementById("scrollProgress");
+  const topBtn = document.getElementById("toTop");
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const max = root.scrollHeight - innerHeight;
+      if (bar) bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      if (topBtn) { const show = scrollY > innerHeight * 0.6; topBtn.hidden = false; topBtn.classList.toggle("is-hidden", !show); }
+      ticking = false;
+    });
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  topBtn?.addEventListener("click", () => goTo("top"));
+  onScroll();
+
+  const links = [...document.querySelectorAll('.nav__links a[href^="#"]')];
+  const sections = links.map((l) => document.getElementById(l.getAttribute("href").slice(1))).filter(Boolean);
+  if ("IntersectionObserver" in window && sections.length) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        links.forEach((l) => l.classList.toggle("is-active", l.getAttribute("href") === `#${en.target.id}`));
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    sections.forEach((s) => io.observe(s));
+    addEventListener("scroll", () => { if (scrollY < 120) links.forEach((l) => l.classList.remove("is-active")); }, { passive: true });
+  }
+})();
+  </script>
+  <script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
+  signInWithEmailAndPassword, signOut,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, getDocs,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  firebaseConfig, SEARCH_RADIUS_KM, ROLE_ROUTES, ROLE_LABELS,
+} from "./js/firebase-config.js";
+
+const $ = (s) => document.querySelector(s);
+const ROLE_KEY = "yggdrasil.role";
+const AVG_CITY_SPEED_KMH = 35.0;
+$("#year").textContent = new Date().getFullYear();
+
+/* ───────────── 1. Role selection ───────────── */
+const roleCards = [...document.querySelectorAll(".role")];
+let role = localStorage.getItem(ROLE_KEY);
+
+function setRole(next) {
+  role = next;
+  if (next) localStorage.setItem(ROLE_KEY, next);
+  roleCards.forEach((c) => c.setAttribute("aria-checked", String(c.dataset.role === next)));
+  $("#roleHint").textContent = next
+    ? `Signing in as ${ROLE_LABELS[next]}.`
+    : "Select a role on the left, then sign in.";
+  $("#registerLink").href = next ? `register.html?role=${next}` : "register.html";
+  renderSignedInRole();
+}
+roleCards.forEach((c) => c.addEventListener("click", () => {
+  setRole(c.dataset.role);
+  $("#authCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}));
+
+/* ───────────── 2. Firebase Auth + Firestore ───────────── */
+const configured = !firebaseConfig.apiKey.startsWith("YOUR_");
+const app = configured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
+const auth = app ? getAuth(app) : null;
+const db = app ? getFirestore(app) : null;
+
+const alertBox = $("#formAlert");
+function showAlert(msg) { $("#formAlertText").textContent = msg; alertBox.hidden = !msg; }
+function setBusy(on) {
+  const b = $("#submitBtn");
+  b.classList.toggle("is-loading", on);
+  b.disabled = on;
+}
+
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "Email or password is incorrect.",
+  "auth/invalid-email": "Enter a valid email address.",
+  "auth/user-not-found": "No account found for this email. Create an account first.",
+  "auth/wrong-password": "Email or password is incorrect.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
+  "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
+  "auth/popup-blocked": "Your browser blocked the Google pop-up. Allow pop-ups and retry.",
+  "auth/network-request-failed": "Network error. Check your connection and try again.",
+};
+const authMessage = (e) => AUTH_ERRORS[e.code] || "Sign-in failed. Please try again.";
+
+function requireSetup() {
+  if (configured) return true;
+  showAlert("Firebase isn't set up yet. Add your web config in js/firebase-config.js.");
+  return false;
+}
+
+$("#togglePw").addEventListener("click", (e) => {
+  const input = $("#password");
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  e.currentTarget.textContent = show ? "Hide" : "Show";
+  e.currentTarget.setAttribute("aria-pressed", String(show));
+  e.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
+});
+
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showAlert("");
+  const email = $("#email").value.trim();
+  const password = $("#password").value;
+  $("#email-err").textContent = email ? "" : "Enter your email.";
+  $("#password-err").textContent = password ? "" : "Enter your password.";
+  if (!email || !password || !requireSetup()) return;
+
+  setBusy(true);
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) {
+    showAlert(authMessage(err));
+  } finally { setBusy(false); }
+});
+
+$("#googleBtn").addEventListener("click", async () => {
+  showAlert("");
+  if (!requireSetup()) return;
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (err) { showAlert(authMessage(err)); }
+});
+
+$("#signOutBtn").addEventListener("click", () => auth && signOut(auth));
+
+function renderSignedInRole() {
+  $("#signedInRole").textContent = role
+    ? `Role: ${ROLE_LABELS[role]}`
+    : "Pick a role on the left to open your portal.";
+  const btn = $("#continueBtn");
+  btn.textContent = role ? `Open ${ROLE_LABELS[role]} portal` : "Choose a role first";
+  btn.href = role ? ROLE_ROUTES[role] : "#portals";
+}
+
+if (auth) {
+  onAuthStateChanged(auth, async (user) => {
+    $("#signedOut").hidden = !!user;
+    $("#signedIn").hidden = !user;
+    if (!user) return;
+    const name = user.displayName || user.email || "Signed-in user";
+    $("#userName").textContent = name;
+    $("#userEmail").textContent = user.email || "";
+    $("#userAvatar").textContent = name[0].toUpperCase();
+    const photo = $("#userPhoto");
+    photo.hidden = !user.photoURL;
+    if (user.photoURL) { photo.src = user.photoURL; $("#userAvatar").hidden = true; }
+    renderSignedInRole();
+    window.yggdrasilIdToken = await user.getIdToken();
+  });
+}
+setRole(role in ROLE_ROUTES ? role : null);
+
+/* ───────────── 3. Map + nearby blood banks (Firestore direct) ───────────── */
+const DEFAULT_CENTER = [12.2958, 76.6394]; // Mysuru; used until the user shares location
+const map = L.map("map", { scrollWheelZoom: false }).setView(DEFAULT_CENTER, 12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+map.on("focus", () => map.scrollWheelZoom.enable());
+map.on("blur", () => map.scrollWheelZoom.disable());
+
+const markers = L.layerGroup().addTo(map);
+let youMarker = null;
+const bloodIcon = L.divIcon({ className: "pin", html: "<span></span>", iconSize: [26, 34], iconAnchor: [13, 34], popupAnchor: [0, -30] });
+
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function haversineKm([la1, lo1], [la2, lo2]) {
+  const r = (d) => (d * Math.PI) / 180, R = 6371;
+  const a = Math.sin(r(la2 - la1) / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(lo2 - lo1) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/** Queries Firestore blood_banks directly; falls back to labelled demo data if unavailable. */
+async function fetchBanks([lat, lng]) {
+  try {
+    if (!db) throw new Error("Firebase not configured");
+    const snap = await getDocs(collection(db, "blood_banks"));
+    const banks = [];
+    snap.forEach((docSnap) => {
+      const b = docSnap.data();
+      if (b.lat == null || b.lng == null) return;
+      const dist = haversineKm([lat, lng], [b.lat, b.lng]);
+      if (dist <= SEARCH_RADIUS_KM) {
+        const distance_km = Math.round(dist * 100) / 100;
+        banks.push({
+          id: docSnap.id,
+          name: b.name,
+          address: b.address,
+          phone: b.phone,
+          email: b.email,
+          region: b.region,
+          lat: b.lat,
+          lng: b.lng,
+          logo_url: b.logo_url || null,
+          hosts_camps: Boolean(b.hosts_camps),
+          donor_mode: b.donor_mode,
+          distance_km,
+          estimated_time_min: Math.round((distance_km / AVG_CITY_SPEED_KMH) * 60 * 10) / 10,
+        });
+      }
+    });
+    banks.sort((a, b) => a.distance_km - b.distance_km);
+    return { banks, demo: false };
+  } catch {
+    const offsets = [[0.012, 0.01, "City Central Blood Bank"], [-0.02, 0.015, "Lifeline Blood Centre"], [0.025, -0.02, "Red Cross Blood Bank"], [-0.03, -0.025, "Community Hospital Blood Bank"]];
+    const banks = offsets.map(([dLat, dLng, name], i) => {
+      const p = [lat + dLat, lng + dLng];
+      return { id: `demo-${i}`, name, address: "Demo location", phone: "", lat: p[0], lng: p[1], distance_km: +haversineKm([lat, lng], p).toFixed(2) };
+    });
+    return { banks, demo: true };
+  }
+}
+
+function render(banks, center, demo) {
+  markers.clearLayers();
+  const list = $("#bankList");
+  if (!banks.length) {
+    list.innerHTML = `<li class="bank-empty">No blood banks within ${SEARCH_RADIUS_KM} km. Try zooming out or searching again later.</li>`;
+    return;
+  }
+  list.innerHTML = "";
+  const bounds = L.latLngBounds([center]);
+  banks.forEach((b) => {
+    const eta = b.estimated_time_min ?? Math.round((b.distance_km / 35) * 60);
+    L.marker([b.lat, b.lng], { icon: bloodIcon }).addTo(markers)
+      .bindPopup(`<strong>${esc(b.name)}</strong><br>${esc(b.address)}<br>${b.distance_km} km`);
+    bounds.extend([b.lat, b.lng]);
+    const li = document.createElement("li");
+    li.className = "bank";
+    li.innerHTML = `
+      <div><strong>${esc(b.name)}</strong><span class="muted">${esc(b.address || "")}</span>
+      ${b.phone ? `<a class="link" href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ""}</div>
+      <div class="bank__dist"><b>${b.distance_km} km</b><span class="muted">~${eta} min</span></div>`;
+    li.addEventListener("click", () => map.flyTo([b.lat, b.lng], 15));
+    list.appendChild(li);
+  });
+  map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  if (demo) list.insertAdjacentHTML("afterbegin", `<li class="bank-empty">Demo data: Firestore could not be reached.</li>`);
+}
+
+async function loadNearby(center) {
+  $("#mapStatus").textContent = "Looking for blood banks…";
+  if (youMarker) youMarker.setLatLng(center);
+  else youMarker = L.circleMarker(center, { radius: 8, color: "#fff", weight: 3, fillColor: "#1565C0", fillOpacity: 1 }).addTo(map).bindPopup("You are here");
+  const { banks, demo } = await fetchBanks(center);
+  render(banks, center, demo);
+  $("#mapStatus").textContent = `${banks.length} blood bank${banks.length === 1 ? "" : "s"} within ${SEARCH_RADIUS_KM} km.`;
+}
+
+const locateBtn = $("#locateBtn");
+locateBtn.addEventListener("click", () => {
+  if (!navigator.geolocation) { $("#mapStatus").textContent = "This browser can't share location."; return; }
+  locateBtn.disabled = true;
+  $("#mapStatus").textContent = "Waiting for your location…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      locateBtn.disabled = false;
+      locateBtn.textContent = "Refresh nearby blood banks";
+      const c = [pos.coords.latitude, pos.coords.longitude];
+      map.setView(c, 13);
+      loadNearby(c);
+    },
+    () => {
+      locateBtn.disabled = false;
+      $("#mapStatus").textContent = "Location blocked. Allow location access in your browser and try again.";
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+  </script>
 </body>
 </html>

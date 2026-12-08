@@ -9,8 +9,165 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="css/register.css" />
+  <style>
+/* Shared tokens & base (from style.css) */
+:root {
+  --red-900: #7F0F0F; --red-800: #B71C1C; --red-700: #C62828; --red-500: #E53935;
+  --red-100: #FFCDD2; --red-50: #FFEBEE;
+  --bg: #FBF8F8; --card: #fff; --ink: #231516; --muted: #6E5E5F; --line: #EBDADB;
+  --shadow: 0 10px 30px -12px rgba(183, 28, 28, .25);
+  --r: 16px;
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1112; --card: #251819; --ink: #F6E9E9; --muted: #B79E9F; --line: #3A2628; --red-50: #3A1E20;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--red-500); outline-offset: 2px; border-radius: 6px; }
+.muted { color: var(--muted); font-size: .9rem; display: block; }
+
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+.blob--a { width: 420px; height: 420px; background: var(--red-100); top: -120px; right: -80px; }
+.blob--b { width: 360px; height: 360px; background: var(--red-50); bottom: -100px; left: -80px; }
+.drop { position: absolute; bottom: -40px; width: 14px; height: 14px; background: var(--red-500); opacity: .22; border-radius: 0 50% 50% 50%; transform: rotate(45deg); animation: rise 16s linear infinite; }
+.drop--1 { left: 8%; animation-delay: 0s; } .drop--2 { left: 24%; animation-delay: -4s; width: 10px; height: 10px; }
+.drop--3 { left: 46%; animation-delay: -8s; } .drop--4 { left: 63%; animation-delay: -2s; width: 18px; height: 18px; }
+.drop--5 { left: 79%; animation-delay: -11s; width: 10px; height: 10px; } .drop--6 { left: 92%; animation-delay: -6s; }
+@keyframes rise { to { transform: translateY(-115vh) rotate(45deg); } }
+.watermark {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  font: 800 clamp(64px, 17vw, 260px)/1 var(--font-head); letter-spacing: .04em;
+  color: var(--red-700); opacity: .045; white-space: nowrap; user-select: none;
+}
+
+.nav {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px) 12px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 700 1.25rem var(--font-head); color: var(--red-700); }
+.brand__mark { width: 26px; height: 26px; }
+.nav__right { display: flex; align-items: center; gap: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px;
+  border: 1.5px solid var(--red-700); border-radius: 999px; background: var(--red-700); color: #fff;
+  font: 600 .98rem var(--font-body); text-decoration: none; cursor: pointer; transition: background .2s, transform .15s, box-shadow .2s;
+}
+.btn:hover { background: var(--red-800); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .7; cursor: progress; }
+.btn--ghost { background: transparent; color: var(--red-700); }
+.btn--ghost:hover { background: var(--red-50); box-shadow: none; }
+.btn--sm { min-height: 38px; padding: 0 16px; font-size: .88rem; }
+.btn--block { width: 100%; margin-top: 10px; }
+.btn__spinner { display: none; width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.btn.is-loading .btn__spinner { display: inline-block; } .btn.is-loading .btn__label { display: none; }
+@keyframes spin { to { rotate: 360deg; } }
+
+.foot { margin-top: 96px; padding: 28px 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+.progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 30; background: var(--red-700); transform: scaleX(0); transform-origin: 0 50%; }
+.to-top {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 20; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--red-700); color: #fff; box-shadow: var(--shadow); cursor: pointer; transition: opacity .25s, translate .25s, background .2s;
+}
+.to-top:hover { background: var(--red-800); }
+.to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.to-top.is-hidden { opacity: 0; translate: 0 12px; pointer-events: none; }
+@media (max-width: 520px) { .brand span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Registration page (from css/register.css) */
+[hidden] { display: none !important; }
+
+.reg { --r: var(--red-700, #C62828); padding: 28px 16px 56px; font-family: var(--font-body, Inter, system-ui, sans-serif); }
+.reg__wrap { max-width: 760px; margin: 0 auto; }
+.reg__head h1 { font-family: var(--font-head, Poppins, sans-serif); font-size: clamp(1.7rem, 4.5vw, 2.4rem); line-height: 1.15; margin-bottom: 6px; }
+.reg .muted-inline { font-weight: 400; font-size: .85em; color: var(--muted, #6b6b6b); }
+.reg .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.reg__roles { border: 0; margin: 20px 0 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; min-width: 0; }
+.reg .role { display: block; cursor: pointer; }
+.reg .role__box { display: block; height: 100%; padding: 12px 14px; background: var(--card, #fff); border: 1.5px solid var(--line, #e6d8d8); border-radius: 14px; transition: border-color .15s, background .15s; }
+.reg .role__box b { display: block; font-family: var(--font-head, Poppins, sans-serif); font-size: 1rem; }
+.reg .role__box small { color: var(--muted, #6b6b6b); }
+.reg .role input:checked + .role__box { border-color: var(--r); background: color-mix(in srgb, var(--r) 8%, var(--card, #fff)); box-shadow: 0 0 0 1px var(--r); }
+.reg .role input:focus-visible + .role__box { outline: 3px solid color-mix(in srgb, var(--r) 45%, transparent); outline-offset: 2px; }
+
+.reg__steps { list-style: none; display: flex; gap: 18px; margin: 0 0 14px; padding: 0; font-weight: 500; color: var(--muted, #6b6b6b); }
+.reg__steps li { display: flex; align-items: center; gap: 8px; }
+.reg__steps b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line, #e6d8d8); background: var(--card, #fff); font-size: .85rem; }
+.reg__steps .is-current { color: inherit; }
+.reg__steps .is-current b, .reg__steps .is-done b { background: var(--r); border-color: var(--r); color: #fff; }
+
+.reg__card { background: var(--card, #fff); border: 1px solid var(--line, #e6d8d8); border-radius: 20px; padding: clamp(18px, 4vw, 32px); box-shadow: 0 10px 30px rgba(120, 20, 20, .08); }
+.reg__card h2 { font-family: var(--font-head, Poppins, sans-serif); font-size: 1.3rem; margin-bottom: 10px; }
+.reg__card .muted { margin-bottom: 14px; }
+
+.reg .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 14px 0 18px; }
+.reg .span-2 { grid-column: 1 / -1; }
+.reg .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.reg .field label { font-weight: 600; font-size: .92rem; }
+.reg input:not([type="checkbox"]):not([type="radio"]), .reg select { width: 100%; font: inherit; color: inherit; padding: 11px 13px; background: var(--bg, #fff7f5); border: 1.5px solid var(--line, #e6d8d8); border-radius: 10px; }
+.reg input:focus-visible, .reg select:focus-visible { outline: 3px solid color-mix(in srgb, var(--r) 35%, transparent); border-color: var(--r); }
+.reg input[readonly] { opacity: .75; cursor: not-allowed; }
+.reg .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; cursor: pointer; }
+.reg .check input { margin-top: 4px; accent-color: var(--r); }
+.reg .check--box { padding: 12px 14px; border: 1.5px solid var(--line, #e6d8d8); border-radius: 10px; background: var(--bg, #fff7f5); }
+.reg .field__note { font-size: .88rem; color: var(--muted, #6b6b6b); }
+.reg .geo { flex-direction: row; align-items: center; flex-wrap: wrap; }
+
+.reg .btn--block { width: 100%; justify-content: center; }
+.reg .g-logo { width: 18px; height: 18px; flex: none; }
+.reg .btn__spinner { display: none; width: 1em; height: 1em; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: reg-spin .7s linear infinite; }
+.reg .btn.is-loading .btn__spinner { display: inline-block; }
+.reg .btn[disabled] { opacity: .7; cursor: progress; }
+@keyframes reg-spin { to { transform: rotate(360deg); } }
+
+.reg__or { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; color: var(--muted, #6b6b6b); font-size: .9rem; }
+.reg__or::before, .reg__or::after { content: ""; flex: 1; height: 1px; background: var(--line, #e6d8d8); }
+
+.reg .alert { padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; border: 1.5px solid; font-size: .95rem; }
+.reg .alert ul { margin: 6px 0 0 18px; }
+.reg .alert--error { background: #fdecec; border-color: #e57373; color: #8e1b1b; }
+.reg .alert--success { background: #e9f7ee; border-color: #66bb6a; color: #1b5e20; }
+.reg .alert--info { background: #eef4fd; border-color: #7aa7e6; color: #1a3f73; }
+
+.reg__signed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; margin-bottom: 14px; border: 1.5px solid var(--line, #e6d8d8); border-radius: 999px; background: var(--bg, #fff7f5); font-size: .92rem; }
+.reg__signed b { word-break: break-all; }
+
+.reg__done { text-align: center; padding: 8px 0; }
+.reg__done .btn { margin-top: 8px; }
+.reg__shiny { display: grid; gap: 4px; justify-items: center; margin: 0 auto 18px; padding: 18px 16px; max-width: 420px; color: #fff; border-radius: 16px; border: 2px solid #5c1111; background: linear-gradient(135deg, #ffd54f, #ff8f00, #d81b60, #ffd54f); background-size: 300% 300%; animation: reg-shimmer 4s linear infinite; text-shadow: 1px 1px 0 rgba(0, 0, 0, .55); }
+.reg__shiny-tag { font-family: var(--font-head, Poppins, sans-serif); font-weight: 700; }
+.reg__shiny strong { font-family: var(--font-head, Poppins, sans-serif); font-size: 2rem; }
+@keyframes reg-shimmer { 0% { background-position: 0 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+@media (max-width: 560px) {
+  .reg__roles { grid-template-columns: 1fr; }
+  .reg .form-grid { grid-template-columns: 1fr; }
+  .reg__steps { gap: 12px; font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reg__shiny, .reg .btn__spinner { animation-duration: 0s; animation: none; }
+  .reg .btn.is-loading .btn__spinner { border-right-color: currentColor; }
+}
+  </style>
 </head>
 <body>
   <!-- Background: same decorative layer as the other pages -->
@@ -39,7 +196,7 @@
         <p class="muted" id="regLead">Choose how you will use Yggdrasil, then finish your profile.</p>
       </div>
 
-      <!-- 3-option role selector (built by js/register.js) -->
+      <!-- 3-option role selector (built by JS) -->
       <fieldset class="reg__roles" id="roleSelect">
         <legend class="sr-only">Register as</legend>
       </fieldset>
@@ -71,7 +228,7 @@
           </form>
         </section>
 
-        <!-- Step 2: role profile (forms built by js/register.js) -->
+        <!-- Step 2: role profile (forms built by JS) -->
         <section id="step2" aria-labelledby="h-step2" hidden>
           <div class="reg__signed" id="signedIn" hidden>
             <span>Signed in as <b id="signedEmail"></b></span>
@@ -102,7 +259,600 @@
   </button>
   <footer class="foot">© <span id="year"></span> Yggdrasil · Registration</footer>
 
-  <script src="js/smooth-scroll.js"></script>
-  <script type="module" src="js/register.js"></script>
+  <script>
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+  let raf = 0;
+
+  const navOffset = () => (document.querySelector(".nav")?.offsetHeight ?? 0) + 8;
+
+  function scrollToY(y, done) {
+    cancelAnimationFrame(raf);
+    const start = window.scrollY;
+    const max = root.scrollHeight - innerHeight;
+    const target = Math.max(0, Math.min(y, max));
+    const dist = target - start;
+    if (reduce.matches || Math.abs(dist) < 2) { root.style.scrollBehavior = "auto"; scrollTo(0, target); root.style.scrollBehavior = ""; done?.(); return; }
+
+    const dur = Math.min(1100, 450 + Math.abs(dist) * 0.25);
+    const t0 = performance.now();
+    root.style.scrollBehavior = "auto";
+    const cancel = () => { cancelAnimationFrame(raf); root.style.scrollBehavior = ""; };
+    addEventListener("wheel", cancel, { once: true, passive: true });
+    addEventListener("touchstart", cancel, { once: true, passive: true });
+
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      scrollTo(0, start + dist * ease(p));
+      if (p < 1) raf = requestAnimationFrame(step);
+      else { root.style.scrollBehavior = ""; done?.(); }
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  function goTo(id, push = true) {
+    const el = id === "top" || id === "" ? document.body : document.getElementById(id);
+    if (!el) return;
+    const y = id === "top" || id === "" ? 0 : el.getBoundingClientRect().top + scrollY - navOffset();
+    scrollToY(y, () => {
+      if (el.id) { el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
+    });
+    if (push) history.replaceState(null, "", id && id !== "top" ? `#${id}` : location.pathname + location.search);
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    if (id && id !== "top" && !document.getElementById(id)) return;
+    e.preventDefault();
+    goTo(id);
+  });
+
+  addEventListener("load", () => { if (location.hash.length > 1) setTimeout(() => goTo(decodeURIComponent(location.hash.slice(1)), false), 60); });
+
+  const bar = document.getElementById("scrollProgress");
+  const topBtn = document.getElementById("toTop");
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const max = root.scrollHeight - innerHeight;
+      if (bar) bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      if (topBtn) { const show = scrollY > innerHeight * 0.6; topBtn.hidden = false; topBtn.classList.toggle("is-hidden", !show); }
+      ticking = false;
+    });
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  topBtn?.addEventListener("click", () => goTo("top"));
+  onScroll();
+})();
+  </script>
+  <script type="module">
+// Yggdrasil registration: Firebase Auth (step 1) + direct Firestore registration (step 2).
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
+  createUserWithEmailAndPassword, updateProfile, signOut,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, query, where, limit, getDocs, addDoc, serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig, ROLE_ROUTES, ROLE_LABELS } from "./js/firebase-config.js";
+
+/* ------------------------------------------------------------------ helpers */
+const $ = (s, r = document) => r.querySelector(s);
+const ls = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
+};
+const el = (tag, cls, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  for (const [k, v] of Object.entries(attrs)) if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  n.append(...kids);
+  return n;
+};
+const setBusy = (btn, on) => {
+  btn.classList.toggle("is-loading", on);
+  btn.disabled = on;
+  btn.setAttribute("aria-busy", on ? "true" : "false");
+};
+const goTo = (url) => window.location.assign(url);
+
+function showAlert(kind, message, items = []) {
+  const box = $("#alert");
+  box.replaceChildren();
+  if (!message) return;
+  const a = el("div", `alert alert--${kind}`, { role: kind === "error" ? "alert" : "status" }, message);
+  if (items.length) a.append(el("ul", "", {}, ...items.map((t) => el("li", "", {}, t))));
+  box.append(a);
+}
+
+/* -------------------------------------------------------------- role config */
+const BG = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
+const RARE_BLOOD_GROUPS = new Set(["A-", "B-", "AB-", "O-"]);
+const RARE_POINTS_MULTIPLIER = 5;
+const MIN_DONOR_AGE = 18;
+const PHONE_RE = /^\+?[0-9]{7,15}$/;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+const F = (name, label, type = "text", o = {}) => ({ name, label, type, ...o });
+const PHONE = F("phone", "Phone", "tel", { attrs: { pattern: "\\+?[0-9]{7,15}", title: "7 to 15 digits, e.g. +919876543210", placeholder: "+919876543210", autocomplete: "tel" } });
+const EMAIL = F("email", "Email", "email", { prefill: "email", attrs: { autocomplete: "email", placeholder: "you@example.com" } });
+const REGION = F("region", "City / region", "text", { attrs: { minlength: 2, maxlength: 80, placeholder: "Mysuru" } });
+const COORDS = [
+  F("lat", "Latitude", "number", { num: true, attrs: { step: "any", min: -90, max: 90, placeholder: "12.2958" } }),
+  F("lng", "Longitude", "number", { num: true, attrs: { step: "any", min: -180, max: 180, placeholder: "76.6394" } }),
+  F("geo", "", "geo"),
+];
+
+const ROLES = {
+  donor: {
+    hint: "Give blood and earn points", idKey: "yggdrasil.donor_id", getId: (d) => d.donor?.id,
+    blurb: "Tell us a little about you so we can match you to emergencies nearby.",
+    fields: [
+      F("name", "Full name", "text", { prefill: "name", attrs: { minlength: 2, maxlength: 100, autocomplete: "name" } }),
+      EMAIL, PHONE,
+      F("age", "Age", "number", { num: true, attrs: { min: 18, max: 120, step: 1, placeholder: "18 to 120" } }),
+      F("blood_group", "Blood group", "select", { options: BG }),
+      REGION, ...COORDS,
+      F("has_hiv_or_aids", "I have HIV or AIDS", "checkbox", {
+        wide: true,
+        note: "Health declaration: if this is checked, registration is rejected because you are not eligible to donate blood.",
+      }),
+    ],
+  },
+  blood_bank: {
+    hint: "Run quests and camps", idKey: "yggdrasil.bank_id", getId: (d) => d.blood_bank?.id,
+    blurb: "Register your blood bank to post emergency quests and host donation camps.",
+    fields: [
+      F("name", "Blood bank name", "text", { attrs: { minlength: 2, maxlength: 150, placeholder: "City Central Blood Bank" } }),
+      EMAIL, PHONE, REGION,
+      F("address", "Address", "text", { wide: true, attrs: { minlength: 5, maxlength: 300, placeholder: "Street, city, PIN", autocomplete: "street-address" } }),
+      ...COORDS,
+      F("donor_mode", "Donor mode", "select", { options: [["public", "Public"], ["private", "Private"]] }),
+      F("hosts_camps", "This bank hosts donation camps", "checkbox"),
+    ],
+  },
+  requestor: {
+    hint: "Request blood for patients", idKey: "yggdrasil.requestor_id", getId: (d) => d.requestor?.id,
+    blurb: "Register your facility to request blood from nearby blood banks.",
+    fields: [
+      F("facility_name", "Facility name", "text", { attrs: { minlength: 2, maxlength: 150, placeholder: "St. Mary's Hospital" } }),
+      F("facility_type", "Facility type", "select", { options: [["hospital", "Hospital"], ["clinic", "Clinic"]] }),
+      F("contact_person", "Contact person", "text", { prefill: "name", attrs: { minlength: 2, maxlength: 100, autocomplete: "name" } }),
+      EMAIL, PHONE, REGION,
+      F("address", "Address", "text", { wide: true, attrs: { minlength: 5, maxlength: 300, placeholder: "Street, city, PIN", autocomplete: "street-address" } }),
+      ...COORDS,
+    ],
+  },
+};
+const ROLE_KEYS = Object.keys(ROLES);
+const DEFAULT_LABELS = { donor: "Donor", blood_bank: "Blood bank", requestor: "Hospital / clinic" };
+const roleLabel = (r) => ROLE_LABELS?.[r] ?? DEFAULT_LABELS[r];
+
+/* ------------------------------------------------------------- build the UI */
+function buildField(role, f) {
+  if (f.type === "geo") {
+    return el("div", "field span-2 geo", {},
+      el("button", "btn btn--ghost btn--sm", { type: "button", "data-geo": true }, "Use current location"),
+      el("span", "muted-inline", { "data-geo-status": true, role: "status" }));
+  }
+  const id = `${role}-${f.name}`;
+  if (f.type === "checkbox") {
+    const wrap = el("div", `field${f.wide ? " span-2" : ""}`);
+    wrap.append(el("label", "check check--box", {}, el("input", "", { type: "checkbox", id, name: f.name }), f.label));
+    if (f.note) wrap.append(el("p", "field__note", {}, f.note));
+    return wrap;
+  }
+  let input;
+  if (f.type === "select") {
+    input = el("select", "", { id, name: f.name, required: true });
+    input.append(el("option", "", { value: "" }, "Select…"));
+    f.options.forEach((o) => {
+      const [value, text] = Array.isArray(o) ? o : [o, o];
+      input.append(el("option", "", { value }, text));
+    });
+  } else {
+    input = el("input", "", { id, name: f.name, type: f.type, required: true, ...(f.attrs || {}) });
+  }
+  return el("div", `field${f.wide ? " span-2" : ""}`, {}, el("label", "", { for: id }, f.label), input);
+}
+
+function buildForms() {
+  const host = $("#forms");
+  for (const role of ROLE_KEYS) {
+    const form = el("form", "reg__form", { id: `form-${role}`, "data-role": role, hidden: true });
+    const grid = el("div", "form-grid");
+    ROLES[role].fields.forEach((f) => grid.append(buildField(role, f)));
+    form.append(grid, el("button", "btn btn--block", { type: "submit" },
+      el("span", "btn__label", {}, `Register as ${roleLabel(role).toLowerCase()}`),
+      el("span", "btn__spinner", { "aria-hidden": "true" })));
+    form.addEventListener("submit", (e) => { e.preventDefault(); submitProfile(role, form); });
+    host.append(form);
+  }
+}
+
+function buildRoleSelector() {
+  const box = $("#roleSelect");
+  for (const role of ROLE_KEYS) {
+    const input = el("input", "sr-only", { type: "radio", name: "role", value: role });
+    input.addEventListener("change", () => setRole(role));
+    box.append(el("label", "role", {}, input,
+      el("span", "role__box", {}, el("b", "", {}, roleLabel(role)), el("small", "", {}, ROLES[role].hint))));
+  }
+}
+
+/* -------------------------------------------------------------------- state */
+let role = "donor";
+let currentUser = null;
+let signingUp = false;
+
+function initialRole() {
+  const q = new URLSearchParams(window.location.search).get("role");
+  if (ROLES[q]) return q;
+  const saved = ls.get("yggdrasil.role");
+  return ROLES[saved] ? saved : "donor";
+}
+
+function setRole(next, updateUrl = true) {
+  role = next;
+  document.querySelectorAll('input[name="role"]').forEach((r) => { r.checked = r.value === role; });
+  document.querySelectorAll(".reg__form[data-role]").forEach((f) => { f.hidden = f.dataset.role !== role; });
+  $("#roleBlurb").textContent = ROLES[role].blurb;
+  $("#h-step2").textContent = `${roleLabel(role)} profile`;
+  document.title = `Register as ${roleLabel(role).toLowerCase()} · Yggdrasil`;
+  showAlert();
+  if (updateUrl) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("role", role);
+    history.replaceState(null, "", url);
+  }
+}
+
+function showStep(n, scroll = false) {
+  $("#authLoading").hidden = true;
+  $("#done").hidden = true;
+  $("#step1").hidden = n !== 1;
+  $("#step2").hidden = n !== 2;
+  $("#stepDot1").className = n === 1 ? "is-current" : "is-done";
+  $("#stepDot2").className = n === 2 ? "is-current" : "";
+  [1, 2].forEach((i) => {
+    if (n === i) $(`#stepDot${i}`).setAttribute("aria-current", "step");
+    else $(`#stepDot${i}`).removeAttribute("aria-current");
+  });
+  if (scroll && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $(".reg__card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function enterProfileStep(user, nameHint, scroll = false) {
+  currentUser = user;
+  const name = nameHint || user.displayName || "";
+  document.querySelectorAll(".reg__form[data-role]").forEach((form) => {
+    for (const [role_, cfg] of Object.entries(ROLES)) {
+      if (form.dataset.role !== role_) continue;
+      cfg.fields.filter((f) => f.prefill).forEach((f) => {
+        const input = form.elements[f.name];
+        if (f.prefill === "email" && user.email) { input.value = user.email; input.readOnly = true; }
+        if (f.prefill === "name" && name && !input.value) input.value = name;
+      });
+    }
+  });
+  $("#signedEmail").textContent = user.email || user.displayName || "your account";
+  $("#signedIn").hidden = false;
+  showAlert();
+  showStep(2, scroll);
+}
+
+/* ------------------------------------------------------------ Firebase auth */
+const AUTH_ERRORS = {
+  "auth/email-already-in-use": "An account with this email already exists. If you signed up with Google, use Continue with Google instead.",
+  "auth/weak-password": "That password is too weak. Use at least 6 characters.",
+  "auth/invalid-email": "That email address does not look right. Check it and try again.",
+  "auth/popup-closed-by-user": "The Google window was closed before sign-in finished. Try again when you are ready.",
+  "auth/popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.",
+  "auth/network-request-failed": "Could not reach Firebase. Check your internet connection and try again.",
+  "auth/unauthorized-domain": "This website's domain is not authorised in Firebase. Add it under Authentication > Settings > Authorized domains.",
+  "auth/operation-not-allowed": "This sign-in method is not turned on in Firebase. Enable it under Authentication > Sign-in method.",
+  "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
+};
+function authError(err) {
+  if (err?.code === "auth/cancelled-popup-request") return;
+  showAlert("error", AUTH_ERRORS[err?.code] || `Sign-in failed (${err?.code || "unknown error"}). Please try again.`);
+}
+
+let app = null;
+let auth = null;
+let db = null;
+try {
+  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+} catch (err) {
+  console.error(err);
+}
+
+function wireAuth() {
+  if (!auth) {
+    showStep(1);
+    showAlert("error", "Firebase could not start. Check firebaseConfig in js/firebase-config.js.");
+    return;
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (signingUp) return;
+    if (user) enterProfileStep(user);
+    else { currentUser = null; showStep(1); }
+  });
+
+  $("#googleBtn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    showAlert();
+    setBusy(btn, true);
+    try {
+      const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+      enterProfileStep(user, user.displayName, true);
+    } catch (err) { authError(err); }
+    finally { setBusy(btn, false); }
+  });
+
+  $("#signupForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (!form.reportValidity()) return;
+    const btn = form.querySelector('button[type="submit"]');
+    const name = form.elements.name.value.trim();
+    showAlert();
+    setBusy(btn, true);
+    signingUp = true;
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, form.elements.email.value.trim(), form.elements.password.value);
+      try { await updateProfile(user, { displayName: name }); } catch (err) { console.warn("Could not save display name", err); }
+      signingUp = false;
+      enterProfileStep(user, name, true);
+      form.reset();
+    } catch (err) {
+      signingUp = false;
+      authError(err);
+    } finally { setBusy(btn, false); }
+  });
+
+  $("#signOutBtn").addEventListener("click", async () => {
+    try { await signOut(auth); } catch (err) { console.warn(err); }
+    document.querySelectorAll(".reg__form[data-role]").forEach((f) => {
+      f.reset();
+      f.querySelectorAll("input[readonly]").forEach((i) => { i.readOnly = false; });
+    });
+    $("#signedIn").hidden = true;
+    currentUser = null;
+    showAlert("info", "You have signed out.");
+    showStep(1);
+  });
+}
+
+/* ---------------------------------------------------------------- geolocation */
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-geo]");
+  if (!btn) return;
+  const form = btn.closest("form");
+  const status = form.querySelector("[data-geo-status]");
+  if (!navigator.geolocation) { status.textContent = "Your browser does not support location."; return; }
+  status.textContent = "Finding your location…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      form.elements.lat.value = pos.coords.latitude.toFixed(6);
+      form.elements.lng.value = pos.coords.longitude.toFixed(6);
+      status.textContent = "Location added.";
+    },
+    (err) => {
+      status.textContent = err.code === 1
+        ? "Location is blocked. Allow it in your browser, or type the coordinates."
+        : "Could not get your location. Type the coordinates instead.";
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+
+/* ------------------------------------------------------------ Firestore submit */
+const FIELD_KEYS = (r) => ROLES[r].fields.filter((f) => f.type !== "geo");
+
+function collect(form, r) {
+  const out = {};
+  for (const f of FIELD_KEYS(r)) {
+    const input = form.elements[f.name];
+    if (f.type === "checkbox") out[f.name] = input.checked;
+    else if (f.num) out[f.name] = Number(input.value);
+    else out[f.name] = input.value.trim();
+  }
+  return out;
+}
+
+function validateLocated(p, errors) {
+  if (!Number.isFinite(p.lat) || p.lat < -90 || p.lat > 90) errors.push("Latitude must be between -90 and 90.");
+  if (!Number.isFinite(p.lng) || p.lng < -180 || p.lng > 180) errors.push("Longitude must be between -180 and 180.");
+  if (!p.region || p.region.length < 2 || p.region.length > 80) errors.push("City / region must be 2 to 80 characters.");
+  if (!EMAIL_RE.test(p.email || "")) errors.push("Enter a valid email address.");
+  if (!PHONE_RE.test(p.phone || "")) errors.push("Phone must be 7 to 15 digits (optional leading +).");
+}
+
+async function emailExists(colName, email) {
+  const snap = await getDocs(query(collection(db, colName), where("email", "==", email), limit(1)));
+  return !snap.empty;
+}
+
+async function registerDonor(payload) {
+  if (payload.age < MIN_DONOR_AGE) {
+    throw { message: `Registration rejected: donors must be at least ${MIN_DONOR_AGE} years old to donate blood.` };
+  }
+  if (payload.has_hiv_or_aids) {
+    throw { message: "Registration rejected: based on your health declaration you are not medically eligible to donate blood. Thank you for wanting to help." };
+  }
+  const errors = [];
+  if (!payload.name || payload.name.length < 2 || payload.name.length > 100) errors.push("Full name must be 2 to 100 characters.");
+  if (!BG.includes(payload.blood_group)) errors.push("Select a valid blood group.");
+  if (payload.age > 120) errors.push("Age must be 120 or less.");
+  validateLocated(payload, errors);
+  if (errors.length) throw { message: "Please fix the following and try again:", items: errors };
+
+  if (await emailExists("donors", payload.email)) {
+    throw { message: "A donor with this email is already registered. Use a different email or phone number." };
+  }
+
+  const is_rare_shiny = RARE_BLOOD_GROUPS.has(payload.blood_group);
+  const points_multiplier = is_rare_shiny ? RARE_POINTS_MULTIPLIER : 1;
+  const docData = {
+    name: payload.name,
+    email: payload.email,
+    phone: payload.phone,
+    age: payload.age,
+    blood_group: payload.blood_group,
+    has_hiv_or_aids: false,
+    profile_image_url: null,
+    lat: payload.lat,
+    lng: payload.lng,
+    region: payload.region.trim().toLowerCase(),
+    is_rare_shiny,
+    points_multiplier,
+    total_points: 0,
+    affiliated_org_ids: [],
+    pending_org_ids: [],
+    guide_completed: false,
+    created_at: serverTimestamp(),
+  };
+
+  const ref = await addDoc(collection(db, "donors"), docData);
+  const donor = { ...docData, id: ref.id };
+  const message = is_rare_shiny
+    ? `Congratulations! Your blood group ${donor.blood_group} is rare, which makes you a Shiny Donor. Every point you earn is multiplied by ${points_multiplier}x.`
+    : "Registration successful. Welcome to Yggdrasil!";
+  return { message, donor };
+}
+
+async function registerBloodBank(payload) {
+  const errors = [];
+  if (!payload.name || payload.name.length < 2 || payload.name.length > 150) errors.push("Blood bank name must be 2 to 150 characters.");
+  if (!payload.address || payload.address.length < 5 || payload.address.length > 300) errors.push("Address must be 5 to 300 characters.");
+  validateLocated(payload, errors);
+  if (errors.length) throw { message: "Please fix the following and try again:", items: errors };
+
+  if (await emailExists("blood_banks", payload.email)) {
+    throw { message: "A blood bank with this email is already registered. Use a different email or phone number." };
+  }
+
+  const docData = {
+    name: payload.name,
+    registration_number: null,
+    email: payload.email,
+    phone: payload.phone,
+    address: payload.address,
+    hosts_camps: Boolean(payload.hosts_camps),
+    donor_mode: payload.donor_mode || "public",
+    logo_url: null,
+    lat: payload.lat,
+    lng: payload.lng,
+    region: payload.region.trim().toLowerCase(),
+    private_donors: [],
+    created_at: serverTimestamp(),
+  };
+
+  const ref = await addDoc(collection(db, "blood_banks"), docData);
+  const blood_bank = { ...docData, id: ref.id };
+  ls.set("yggdrasil.bank_name", blood_bank.name);
+  ls.set("yggdrasil.bank_coords", JSON.stringify([blood_bank.lat, blood_bank.lng]));
+  return { message: "Blood bank registered successfully.", blood_bank };
+}
+
+async function registerRequestor(payload) {
+  const errors = [];
+  if (!payload.facility_name || payload.facility_name.length < 2 || payload.facility_name.length > 150) errors.push("Facility name must be 2 to 150 characters.");
+  if (!["hospital", "clinic"].includes(payload.facility_type)) errors.push("Select a valid facility type.");
+  if (!payload.contact_person || payload.contact_person.length < 2 || payload.contact_person.length > 100) errors.push("Contact person must be 2 to 100 characters.");
+  if (!payload.address || payload.address.length < 5 || payload.address.length > 300) errors.push("Address must be 5 to 300 characters.");
+  validateLocated(payload, errors);
+  if (errors.length) throw { message: "Please fix the following and try again:", items: errors };
+
+  if (await emailExists("requestors", payload.email)) {
+    throw { message: "A requestor with this email is already registered. Use a different email or phone number." };
+  }
+
+  const docData = {
+    facility_name: payload.facility_name,
+    facility_type: payload.facility_type,
+    registration_number: null,
+    contact_person: payload.contact_person,
+    email: payload.email,
+    phone: payload.phone,
+    address: payload.address,
+    lat: payload.lat,
+    lng: payload.lng,
+    region: payload.region.trim().toLowerCase(),
+    created_at: serverTimestamp(),
+  };
+
+  const ref = await addDoc(collection(db, "requestors"), docData);
+  const requestor = { ...docData, id: ref.id };
+  return { message: `${requestor.facility_name} registered successfully.`, requestor };
+}
+
+async function submitProfile(r, form) {
+  if (!form.reportValidity()) return;
+  if (!db) {
+    showAlert("error", "Firebase is not configured. Check js/firebase-config.js.");
+    return;
+  }
+  const btn = form.querySelector('button[type="submit"]');
+  showAlert();
+  setBusy(btn, true);
+  try {
+    const payload = collect(form, r);
+    let data;
+    if (r === "donor") data = await registerDonor(payload);
+    else if (r === "blood_bank") data = await registerBloodBank(payload);
+    else if (r === "requestor") data = await registerRequestor(payload);
+    else throw { message: "Unknown role." };
+    onRegistered(r, data);
+  } catch (err) {
+    showAlert("error", err?.message || "Registration failed. Please try again.", err?.items || []);
+  } finally { setBusy(btn, false); }
+}
+
+function onRegistered(r, data) {
+  const id = ROLES[r].getId(data);
+  if (id) ls.set(ROLES[r].idKey, id);
+  ls.set("yggdrasil.role", r);
+
+  const href = ROLE_ROUTES?.[r] || "index.html";
+  const donor = data.donor || {};
+  const shiny = r === "donor" && (data.is_rare_shiny ?? donor.is_rare_shiny) === true;
+
+  showAlert();
+  $("#step1").hidden = $("#step2").hidden = true;
+  $("#stepDot1").className = $("#stepDot2").className = "is-done";
+  $("#shinyBadge").hidden = !shiny;
+  if (shiny) {
+    $("#shinyGroup").textContent = `Rare blood group ${donor.blood_group || ""}`.trim();
+    $("#shinyMult").textContent = `${donor.points_multiplier || 5}x Points Multiplier!`;
+  }
+  $("#doneTitle").textContent = shiny ? "You are a Shiny donor!" : "You are registered";
+  $("#doneMsg").textContent = data.message || "Taking you to your dashboard…";
+  $("#doneBtn").href = href;
+  $("#done").hidden = false;
+  $(".reg__card").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => goTo(href), shiny ? 5000 : 1500);
+}
+
+/* --------------------------------------------------------------------- start */
+$("#year").textContent = new Date().getFullYear();
+buildRoleSelector();
+buildForms();
+setRole(initialRole(), false);
+wireAuth();
+  </script>
 </body>
 </html>
