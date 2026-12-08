@@ -314,7 +314,6 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
           <input id="bankIdInput" type="text" placeholder="Paste bank_id" autocomplete="off" spellcheck="false" />
           <button class="btn btn--sm" type="submit"><span class="btn__label">Load</span><span class="btn__spinner" aria-hidden="true"></span></button>
           <button class="btn btn--ghost btn--sm" type="button" data-goto="register">Register new</button>
-          <button class="btn btn--ghost btn--sm" type="button" id="forgetBtn">Forget</button>
         </form>
       </div>
       <div data-alert="banner" hidden></div>
@@ -904,11 +903,6 @@ $("#bankLoadForm").addEventListener("submit", async (e) => {
   finally { setBusy(btn, false); }
 });
 
-$("#forgetBtn").addEventListener("click", () => {
-  Object.values(KEYS).filter((k) => k !== KEYS.side).forEach(store.del);
-  resetViews(); setBadge(); renderPrivateList(); renderCampList(); renderDashboard();
-  showAlert("banner", "Profile cleared from this browser.", "ok");
-});
 
 $("#signOutBtn").addEventListener("click", async () => {
   try { if (auth) await signOut(auth); } catch { /* ignore */ }
