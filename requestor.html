@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Requestor Portal · Yggdrasil</title>
+  <meta name="description" content="Yggdrasil requestor portal for hospitals and clinics: find nearby blood banks and request blood." />
+  <meta name="theme-color" content="#C62828" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+/* Shared tokens & base (from style.css) */
+:root {
+  --red-900: #7F0F0F; --red-800: #B71C1C; --red-700: #C62828; --red-500: #E53935;
+  --red-100: #FFCDD2; --red-50: #FFEBEE;
+  --bg: #FBF8F8; --card: #fff; --ink: #231516; --muted: #6E5E5F; --line: #EBDADB;
+  --shadow: 0 10px 30px -12px rgba(183, 28, 28, .25);
+  --r: 16px;
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1112; --card: #251819; --ink: #F6E9E9; --muted: #B79E9F; --line: #3A2628; --red-50: #3A1E20;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--red-500); outline-offset: 2px; border-radius: 6px; }
+.muted { color: var(--muted); font-size: .9rem; display: block; }
+
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+.blob--a { width: 420px; height: 420px; background: var(--red-100); top: -120px; right: -80px; }
+.blob--b { width: 360px; height: 360px; background: var(--red-50); bottom: -100px; left: -80px; }
+.drop { position: absolute; bottom: -40px; width: 14px; height: 14px; background: var(--red-500); opacity: .22; border-radius: 0 50% 50% 50%; transform: rotate(45deg); animation: rise 16s linear infinite; }
+.drop--1 { left: 8%; animation-delay: 0s; } .drop--2 { left: 24%; animation-delay: -4s; width: 10px; height: 10px; }
+.drop--3 { left: 46%; animation-delay: -8s; } .drop--4 { left: 63%; animation-delay: -2s; width: 18px; height: 18px; }
+.drop--5 { left: 79%; animation-delay: -11s; width: 10px; height: 10px; } .drop--6 { left: 92%; animation-delay: -6s; }
+@keyframes rise { to { transform: translateY(-115vh) rotate(45deg); } }
+.watermark {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  font: 800 clamp(64px, 17vw, 260px)/1 var(--font-head); letter-spacing: .04em;
+  color: var(--red-700); opacity: .045; white-space: nowrap; user-select: none;
+}
+
+.nav {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px) 12px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 700 1.25rem var(--font-head); color: var(--red-700); }
+.brand__mark { width: 26px; height: 26px; }
+.nav__links { display: flex; gap: clamp(12px, 3vw, 28px); }
+.nav__links a { text-decoration: none; font-weight: 500; color: var(--muted); padding: 6px 2px; border-bottom: 2px solid transparent; }
+.nav__links a:hover { color: var(--red-700); border-color: var(--red-500); }
+.nav__links a.is-active { color: var(--red-700); border-color: var(--red-700); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px;
+  border: 1.5px solid var(--red-700); border-radius: 999px; background: var(--red-700); color: #fff;
+  font: 600 .98rem var(--font-body); text-decoration: none; cursor: pointer; transition: background .2s, transform .15s, box-shadow .2s;
+}
+.btn:hover { background: var(--red-800); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .7; cursor: progress; }
+.btn--ghost { background: transparent; color: var(--red-700); }
+.btn--ghost:hover { background: var(--red-50); box-shadow: none; }
+.btn__spinner { display: none; width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.btn.is-loading .btn__spinner { display: inline-block; } .btn.is-loading .btn__label { display: none; }
+@keyframes spin { to { rotate: 360deg; } }
+
+.section { max-width: 1180px; margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(16px, 4vw, 48px) 0; }
+.section__head { margin-bottom: 28px; }
+.section__head h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.section__head p { color: var(--muted); margin: 8px 0 0; max-width: 60ch; }
+.shiny { color: var(--red-800); background: linear-gradient(100deg, var(--red-800) 30%, #FF8A80 50%, var(--red-800) 70%) 0 0 / 200% 100% text; -webkit-text-fill-color: transparent; animation: shine 2.8s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+.link { color: var(--red-700); font-weight: 600; }
+.field { margin-bottom: 14px; }
+label { display: block; font-weight: 500; font-size: .9rem; margin-bottom: 6px; }
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit;
+}
+input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px rgba(198, 40, 40, .15); }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; background: var(--red-50); color: var(--red-800); border: 1px solid var(--red-100); font-size: .92rem; }
+.alert[hidden] { display: none; }
+.alert svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+[hidden] { display: none !important; }
+.bank-empty { padding: 14px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: .92rem; }
+.pin span { display: block; width: 26px; height: 26px; background: var(--red-700); border: 3px solid #fff; border-radius: 50% 50% 50% 0; rotate: -45deg; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.foot { margin-top: 96px; padding: 28px 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+.progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 30; background: var(--red-700); transform: scaleX(0); transform-origin: 0 50%; }
+.to-top {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 20; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--red-700); color: #fff; box-shadow: var(--shadow); cursor: pointer; transition: opacity .25s, translate .25s, background .2s;
+}
+.to-top:hover { background: var(--red-800); }
+.to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.to-top.is-hidden { opacity: 0; translate: 0 12px; pointer-events: none; }
+@media (max-width: 520px) { .nav__links { gap: 12px; font-size: .88rem; } .brand span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Blood bank portal (from css/blood-bank.css) */
+:root {
+  --ok: #2E7D32; --ok-bg: #E8F5E9; --ok-line: #C8E6C9;
+  --warn: #8A5300; --warn-bg: #FFF3E0; --warn-line: #FFE0B2;
+  --info: #1565C0; --info-bg: #E3F2FD; --info-line: #BBDEFB;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ok: #81C784; --ok-bg: #1F3322; --ok-line: #2F4A33;
+    --warn: #FFB74D; --warn-bg: #3B2A12; --warn-line: #5A3F18;
+    --info: #90CAF9; --info-bg: #14283D; --info-line: #1F3F5E;
+  }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted-inline { color: var(--muted); font-weight: 400; font-size: .82rem; }
+code { font-size: .85em; word-break: break-all; }
+
+.nav__right { display: flex; align-items: center; gap: 10px; }
+.btn--sm { min-height: 38px; padding: 0 16px; font-size: .88rem; }
+.badge { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; padding: 6px 12px; border-radius: 999px; background: var(--red-50); border: 1px solid var(--red-100); color: var(--red-800); font-size: .85rem; font-weight: 600; }
+.badge[hidden] { display: none; }
+.badge svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge b { font: 600 .75rem ui-monospace, monospace; padding: 2px 8px; border-radius: 999px; background: var(--red-700); color: #fff; }
+
+.section--tight { padding-top: clamp(20px, 3vw, 32px); }
+.banner { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; padding: 18px 22px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+.banner__title { font-size: 1.4rem; }
+.banner__info { min-width: 220px; flex: 1 1 260px; }
+.banner__info .muted { margin-top: 4px; overflow-wrap: anywhere; }
+.banner__form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 380px; justify-content: flex-end; }
+.banner__form input { flex: 1 1 200px; max-width: 340px; height: 40px; font-family: ui-monospace, monospace; font-size: .88rem; }
+[data-alert] { margin-top: 12px; }
+[data-alert][hidden] { display: none; }
+.alert--ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+
+.shell { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1280px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 48px) 0; }
+.side { position: sticky; top: 92px; width: 76px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; transition: width .25s ease; }
+.side.is-open { width: 252px; }
+.side__toggle, .side__btn { display: flex; align-items: center; gap: 14px; width: 100%; height: 50px; padding: 0 13px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: 600 .95rem var(--font-body); cursor: pointer; white-space: nowrap; text-align: left; transition: background .2s, color .2s; }
+.side__toggle { margin-bottom: 6px; }
+.side svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side__btn span { opacity: 0; transition: opacity .2s; }
+.side.is-open .side__btn span { opacity: 1; }
+.side__toggle:hover, .side__btn:hover { background: var(--red-50); color: var(--red-700); }
+.side__btn.is-active { background: var(--red-700); color: #fff; }
+.side__nav { display: grid; gap: 4px; }
+.side__sep { height: 1px; margin: 6px 4px; background: var(--line); }
+.content { min-width: 0; }
+.panel[hidden] { display: none; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-bottom: 20px; }
+.box { padding: clamp(18px, 2.5vw, 28px); background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); min-width: 0; }
+.box--wide { max-width: 860px; }
+.box h3 { font-size: 1.2rem; margin-bottom: 14px; }
+.box h4 { font: 700 1rem var(--font-head); margin: 18px 0 8px; }
+.box > .muted, .box h3 + .muted { margin: -6px 0 12px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.span-2 { grid-column: 1 / -1; }
+.panel select, .panel textarea, .panel input[type="tel"], .panel input[type="number"], .panel input[type="datetime-local"] {
+  width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit;
+}
+.panel textarea { height: auto; min-height: 88px; padding: 12px 14px; resize: vertical; }
+.panel select:focus, .panel textarea:focus, .banner input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px rgba(198, 40, 40, .15); }
+.banner input { border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); padding: 0 14px; font: inherit; }
+.check { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: .92rem; margin: 6px 0 12px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--red-700); }
+.check--box { margin-top: 30px; }
+.inline-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.inline-form .grow { flex: 1 1 220px; margin-bottom: 14px; }
+.inline-form .btn { margin-bottom: 14px; }
+.field--inline { margin: 0; }
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; margin-left: 6px; border-radius: 999px; background: var(--red-50); color: var(--red-700); font: 700 .8rem var(--font-body); vertical-align: middle; }
+.gate { display: none; margin-bottom: 20px; }
+body:not(.has-bank) .needs-bank .gate { display: block; }
+body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user-select: none; }
+.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 18px; }
+
+.chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font: 600 .78rem var(--font-body); border: 1px solid var(--line); white-space: nowrap; }
+.chip--ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+.chip--warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.chip--info { background: var(--info-bg); color: var(--info); border-color: var(--info-line); }
+.chip--err { background: var(--red-50); color: var(--red-800); border-color: var(--red-100); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.item strong { display: block; font-family: var(--font-head); overflow-wrap: anywhere; }
+.item__side { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.result { margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.result__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.result p { margin: 6px 0; font-size: .94rem; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 0 0; font-size: .9rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.big { font: 800 2.4rem/1 var(--font-head); color: var(--red-700); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.copy { border: 1px solid var(--line); background: var(--card); color: var(--red-700); border-radius: 8px; padding: 2px 8px; font: 600 .75rem var(--font-body); cursor: pointer; margin-left: 6px; }
+.copy:hover { background: var(--red-50); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stat { padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.stat b { display: block; font: 800 2rem/1.1 var(--font-head); color: var(--red-700); }
+.stat span { color: var(--muted); font-size: .9rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.tile { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.tile small { display: block; color: var(--muted); font-size: .78rem; }
+.tile strong { font: 700 1.15rem var(--font-head); overflow-wrap: anywhere; }
+
+.meter { height: 12px; border-radius: 999px; background: var(--red-50); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 14px; }
+.meter span { display: block; height: 100%; background: var(--red-700); border-radius: inherit; transition: width .4s; }
+.meter--done span { background: var(--ok); }
+.tracker__top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.steps { display: flex; gap: 12px; margin-bottom: 14px; }
+.step { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.step b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--red-50); color: var(--red-700); font-family: var(--font-head); }
+.step span { display: grid; font-weight: 600; font-size: .92rem; }
+.step small { font-weight: 400; font-size: .75rem; }
+.step.is-done { border-style: solid; border-color: var(--ok); color: var(--ink); background: var(--ok-bg); }
+.step.is-done b { background: var(--ok); color: #fff; }
+.stars { color: var(--red-700); letter-spacing: 2px; }
+.fb { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--bg); font-size: .9rem; }
+
+.req-list { display: grid; gap: 16px; }
+.req { padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+.req__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.req__head h3 { font-size: 1.15rem; }
+.req__group { display: grid; place-items: center; min-width: 58px; height: 58px; border-radius: 14px; background: var(--red-700); color: #fff; font: 800 1.2rem var(--font-head); }
+.req__body { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 14px 0; }
+.req__body small { display: block; color: var(--muted); font-size: .78rem; }
+.req__body strong { overflow-wrap: anywhere; }
+.req__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.req__actions .reason { flex: 1 1 220px; height: 38px; }
+.btn--danger { background: transparent; color: var(--red-800); border-color: var(--red-800); }
+.btn--danger:hover { background: var(--red-50); box-shadow: none; }
+.mini-map { height: 240px; margin-top: 14px; border-radius: var(--r); border: 1px solid var(--line); z-index: 0; }
+.mini-map[hidden] { display: none; }
+
+@media (max-width: 1000px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .side, .side.is-open { position: static; width: 100%; padding: 8px; }
+  .side__toggle { display: none; }
+  .side__nav { display: flex; overflow-x: auto; gap: 6px; scrollbar-width: thin; }
+  .side__btn { width: auto; flex: none; height: 44px; }
+  .side__btn span { opacity: 1; }
+  .side__sep { width: 1px; height: 28px; margin: 8px 2px; flex: none; }
+  .badge { max-width: 170px; }
+}
+@media (max-width: 640px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .nav { flex-wrap: wrap; }
+  .nav__links { display: none; }
+  .steps { flex-direction: column; }
+  .banner__form { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .side, .meter span { transition: none; } }
+
+/* Donor portal additions */
+.badge-shiny { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; color: #fff; font: 700 .85rem var(--font-head); border: 2px solid var(--red-900); background: linear-gradient(120deg, #ffd54f, #ff8f00, #d81b60, #ffd54f); background-size: 300% 100%; animation: shiny-bg 4s linear infinite; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+.badge-shiny--lg { font-size: 1.05rem; padding: 10px 18px; }
+@keyframes shiny-bg { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .badge-shiny { animation: none; } }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rank { font: 700 1rem var(--font-head); color: var(--red-700); min-width: 2ch; }
+#qrBox { display: inline-block; background: #fff; padding: 14px; border-radius: 14px; border: 1px solid var(--line); }
+#radar { height: 320px; border-radius: var(--r); border: 1px solid var(--line); z-index: 0; margin-top: 14px; }
+.rate { margin-top: 10px; display: grid; gap: 8px; }
+.post { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.post small { color: var(--muted); }
+.unread { border-left: 4px solid var(--red-700); }
+
+
+/* Requestor portal additions */
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#map { height: 420px; border-radius: var(--r); border: 1px solid var(--line); z-index: 0; }
+.bank-card:hover { border-color: var(--red-700); }
+.map-layout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .map-layout { grid-template-columns: 1fr; } #map { height: 320px; } }
+
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="blob blob--a"></span><span class="blob blob--b"></span>
+    <span class="drop drop--1"></span><span class="drop drop--2"></span><span class="drop drop--3"></span>
+    <span class="drop drop--4"></span><span class="drop drop--5"></span><span class="drop drop--6"></span>
+    <span class="watermark">YGGDRASIL</span>
+  </div>
+  <div class="progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Yggdrasil requestor portal">
+      <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.2 4.2-6.5 7.6-6.5 11.6a6.5 6.5 0 0 0 13 0c0-4-3.3-7.4-6.5-11.6Z" fill="currentColor"/></svg>
+      <span>Yggdrasil</span>
+    </a>
+    <nav class="nav__links" aria-label="Sections"><a href="#profile-banner">Profile</a><a href="#workspace">Workspace</a></nav>
+    <div class="nav__right">
+      <span class="badge" id="reqBadge" hidden><span id="badgeText"></span></span>
+      <a class="btn btn--ghost btn--sm" href="index.html">Home</a>
+      <button class="btn btn--sm" id="signOutBtn" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="section section--tight" id="profile-banner" aria-label="Facility profile">
+      <div class="banner">
+        <div class="banner__info">
+          <h1 class="banner__title">Requestor portal</h1>
+          <p class="muted" id="reqStatus">Loading your profile…</p>
+          <div class="row" id="bannerInfo" style="margin-top:8px"></div>
+        </div>
+        <form class="banner__form" id="reqLoadForm" novalidate>
+          <label class="sr-only" for="reqIdInput">Requestor ID</label>
+          <input id="reqIdInput" type="text" placeholder="Paste requestor_id" autocomplete="off" spellcheck="false" />
+          <button class="btn btn--sm" type="submit"><span class="btn__label">Load</span><span class="btn__spinner" aria-hidden="true"></span></button>
+          <a class="btn btn--ghost btn--sm" href="register.html?role=requestor">Register new</a>
+          <button class="btn btn--ghost btn--sm" type="button" id="forgetBtn">Forget</button>
+        </form>
+      </div>
+      <div data-alert="banner" hidden></div>
+    </section>
+
+    <div class="shell" id="workspace">
+      <aside class="side" id="side" aria-label="Portal sections">
+        <button class="side__toggle" id="sideToggle" type="button" aria-expanded="false" aria-label="Expand menu" title="Expand / collapse menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <nav class="side__nav"><button class="side__btn" type="button" data-tab="dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button><button class="side__btn" type="button" data-tab="banks" title="Nearby blood banks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Nearby blood banks</span></button><button class="side__btn" type="button" data-tab="new" title="New blood request"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New blood request</span></button><button class="side__btn" type="button" data-tab="requests" title="My requests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>My requests</span></button></nav>
+      </aside>
+      <div class="content">
+        <a id="jumpWorkspace" href="#workspace" hidden tabindex="-1" aria-hidden="true">jump</a>
+        <section class="panel needs-bank" data-panel="dashboard" aria-labelledby="h-dashboard" hidden>
+          <div class="section__head"><h2 id="h-dashboard">Dashboard</h2><p>Your requests at a glance.</p></div>
+          <p class="bank-empty gate">Load or register a facility profile first (see the banner at the top).</p>
+          <div class="work"><div data-alert="dash" hidden></div>
+          <div class="stats" id="stats"></div>
+          <div class="btn-row">
+            <button class="btn" type="button" data-tab-go="banks">Find nearby banks</button>
+            <button class="btn btn--ghost" type="button" data-tab-go="new">New blood request</button>
+            <button class="btn btn--ghost" type="button" data-tab-go="requests">My requests</button>
+          </div>
+          <div class="box" style="margin-top:20px"><h3>Facility information</h3><div id="facility"></div></div></div>
+        </section>
+        <section class="panel needs-bank" data-panel="banks" aria-labelledby="h-banks" hidden>
+          <div class="section__head"><h2 id="h-banks">Nearby blood banks & map</h2><p>Blood banks around your facility, nearest first. Click a bank to see it on the map.</p></div>
+          <p class="bank-empty gate">Load or register a facility profile first (see the banner at the top).</p>
+          <div class="work"><div data-alert="banks" hidden></div>
+          <div class="box" style="margin-bottom:20px"><div class="row"><div class="field field--inline"><label for="radius">Search radius (km)</label><input id="radius" type="number" min="1" max="500" step="1" value="25" /></div><span class="count" id="bCount">0</span></div>
+            <p class="muted" id="routeInfo">Click a blood bank to draw the route and see the estimated travel time.</p></div>
+          <div class="map-layout"><ul class="list" id="bankList"></ul><div id="map" role="region" aria-label="Map of nearby blood banks"></div></div></div>
+        </section>
+        <section class="panel needs-bank" data-panel="new" aria-labelledby="h-new" hidden>
+          <div class="section__head"><h2 id="h-new">New blood request</h2><p>Send a request to a blood bank.</p></div>
+          <p class="bank-empty gate">Load or register a facility profile first (see the banner at the top).</p>
+          <div class="work"><div data-alert="new" hidden></div>
+          <div class="box"><form id="newForm" novalidate>
+            <div class="form-grid">
+              <div class="field span-2"><label for="bankSelect">Target blood bank</label><select id="bankSelect" name="bank"></select></div>
+              <div class="field span-2"><label for="manualBank">Or paste a blood_bank_id</label><input id="manualBank" name="manual_bank" type="text" autocomplete="off" spellcheck="false" placeholder="Optional. Overrides the dropdown." /></div>
+              <div class="field"><label for="group">Blood group needed</label><select id="group" name="group"><option value="">Select…</option><option value="O-">O-</option><option value="O+">O+</option><option value="A-">A-</option><option value="A+">A+</option><option value="B-">B-</option><option value="B+">B+</option><option value="AB-">AB-</option><option value="AB+">AB+</option></select></div>
+              <div class="field"><label for="units">Units required</label><input id="units" name="units" type="number" min="1" step="1" value="1" /></div>
+              <div class="field span-2"><label for="mode">Delivery mode</label><select id="mode" name="mode"><option value="delivery">Delivery to my facility</option><option value="pickup">Pickup by us</option></select></div>
+              <div class="field span-2"><label for="notes">Notes <span class="muted-inline">(optional: ward, urgency, patient reference)</span></label><textarea id="notes" name="notes" maxlength="500"></textarea></div>
+            </div>
+            <button class="btn" type="submit"><span class="btn__label">Send request</span><span class="btn__spinner" aria-hidden="true"></span></button>
+          </form><div id="confirmCard" hidden></div></div></div>
+        </section>
+        <section class="panel needs-bank" data-panel="requests" aria-labelledby="h-requests" hidden>
+          <div class="section__head"><h2 id="h-requests">My requests</h2><p>Track the status of every request you have sent.</p></div>
+          <p class="bank-empty gate">Load or register a facility profile first (see the banner at the top).</p>
+          <div class="work"><div data-alert="requests" hidden></div>
+          <div class="box"><div class="row" style="margin-bottom:14px">
+            <div class="field field--inline"><label for="statusFilter">Status</label><select id="statusFilter"><option value="all">All</option><option value="open">Open</option><option value="criteria_fulfilled">Accepted (criteria_fulfilled)</option><option value="rejected_blood_na">Rejected: blood not available</option><option value="rejected_service_na">Rejected: service not available</option></select></div>
+            <button class="btn btn--ghost btn--sm" id="refreshBtn" type="button"><span class="btn__label">Refresh</span><span class="btn__spinner" aria-hidden="true"></span></button>
+            <span class="count" id="rCount">0</span></div>
+            <ul class="list" id="reqList"></ul></div></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <button class="to-top" id="toTop" type="button" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+  </button>
+  <footer class="foot">© <span id="year"></span> Yggdrasil · Requestor portal</footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+  let raf = 0;
+
+  const navOffset = () => (document.querySelector(".nav")?.offsetHeight ?? 0) + 8;
+
+  function scrollToY(y, done) {
+    cancelAnimationFrame(raf);
+    const start = window.scrollY;
+    const max = root.scrollHeight - innerHeight;
+    const target = Math.max(0, Math.min(y, max));
+    const dist = target - start;
+    if (reduce.matches || Math.abs(dist) < 2) { root.style.scrollBehavior = "auto"; scrollTo(0, target); root.style.scrollBehavior = ""; done?.(); return; }
+
+    const dur = Math.min(1100, 450 + Math.abs(dist) * 0.25);
+    const t0 = performance.now();
+    root.style.scrollBehavior = "auto";
+    const cancel = () => { cancelAnimationFrame(raf); root.style.scrollBehavior = ""; };
+    addEventListener("wheel", cancel, { once: true, passive: true });
+    addEventListener("touchstart", cancel, { once: true, passive: true });
+
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      scrollTo(0, start + dist * ease(p));
+      if (p < 1) raf = requestAnimationFrame(step);
+      else { root.style.scrollBehavior = ""; done?.(); }
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  function goTo(id, push = true) {
+    const el = id === "top" || id === "" ? document.body : document.getElementById(id);
+    if (!el) return;
+    const y = id === "top" || id === "" ? 0 : el.getBoundingClientRect().top + scrollY - navOffset();
+    scrollToY(y, () => {
+      if (el.id) { el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
+    });
+    if (push) history.replaceState(null, "", id && id !== "top" ? `#${id}` : location.pathname + location.search);
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    if (id && id !== "top" && !document.getElementById(id)) return;
+    e.preventDefault();
+    goTo(id);
+  });
+
+  addEventListener("load", () => { if (location.hash.length > 1) setTimeout(() => goTo(decodeURIComponent(location.hash.slice(1)), false), 60); });
+
+  const bar = document.getElementById("scrollProgress");
+  const topBtn = document.getElementById("toTop");
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const max = root.scrollHeight - innerHeight;
+      if (bar) bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      if (topBtn) { const show = scrollY > innerHeight * 0.6; topBtn.hidden = false; topBtn.classList.toggle("is-hidden", !show); }
+      ticking = false;
+    });
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  topBtn?.addEventListener("click", () => goTo("top"));
+  onScroll();
+
+  const links = [...document.querySelectorAll('.nav__links a[href^="#"]')];
+  const sections = links.map((l) => document.getElementById(l.getAttribute("href").slice(1))).filter(Boolean);
+  if ("IntersectionObserver" in window && sections.length) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        links.forEach((l) => l.classList.toggle("is-active", l.getAttribute("href") === `#${en.target.id}`));
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    sections.forEach((s) => io.observe(s));
+    addEventListener("scroll", () => { if (scrollY < 120) links.forEach((l) => l.classList.remove("is-active")); }, { passive: true });
+  }
+})();
+  </script>
+  <script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, where, limit, serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./js/firebase-config.js";
+
+/* ───────── helpers ───────── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toDate = (d) => (!d ? null : d.toDate ? d.toDate() : new Date(d));
+const fmt = (d) => { const x = toDate(d); return x && !isNaN(x) ? x.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "-"; };
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } },
+};
+const KEY = "yggdrasil.requestor_id";
+const AVG_CITY_SPEED_KMH = 35;
+const ALERT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.500v.5"/></svg>';
+const STATUS = {
+  open: ["Open", "warn"], criteria_fulfilled: ["Accepted", "ok"],
+  rejected_blood_na: ["Rejected: blood not available", "err"], rejected_service_na: ["Rejected: service not available", "err"],
+};
+const chip = (t, k = "info") => `<span class="chip chip--${k}">${esc(t)}</span>`;
+const copyBtn = (t) => `<button class="copy" type="button" data-copy="${esc(t)}">Copy</button>`;
+
+function haversineKm([la1, lo1], [la2, lo2]) {
+  const r = (x) => (x * Math.PI) / 180, a = Math.sin(r(la2 - la1) / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(lo2 - lo1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+function showAlert(key, msg, type = "error") {
+  const el = $(`[data-alert="${key}"]`);
+  if (!el) return;
+  if (!msg) { el.hidden = true; return; }
+  el.classList.toggle("alert--ok", type === "ok");
+  $("span", el).textContent = msg;
+  el.hidden = false;
+}
+const setBusy = (btn, on) => { if (btn) { btn.classList.toggle("is-loading", on); btn.disabled = on; } };
+const errText = (e) => e?.code === "permission-denied"
+  ? "The database refused this request. Check the Firestore security rules in the Firebase Console."
+  : e?.message || "Something went wrong. Please try again.";
+$("#year").textContent = new Date().getFullYear();
+$$("[data-alert]").forEach((el) => { el.className = "alert"; el.setAttribute("role", "alert"); el.hidden = true; el.innerHTML = `${ALERT_ICON}<span></span>`; });
+
+/* ───────── firebase + state ───────── */
+const configured = !String(firebaseConfig.apiKey || "").startsWith("YOUR_");
+const app = configured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
+const auth = app ? getAuth(app) : null;
+const db = app ? getFirestore(app) : null;
+
+const ST = { req: null, banks: [], bankMap: {}, radius: 25, reqs: [], map: null, layer: null, markers: {}, line: null, selected: "" };
+const me = () => { if (!ST.req) throw new Error("Load or register a facility profile first."); return ST.req; };
+const here = () => [ST.req.lat, ST.req.lng];
+function withTravel(b) {
+  const ok = ST.req && b.lat != null && b.lng != null && ST.req.lat != null;
+  const km = ok ? haversineKm(here(), [b.lat, b.lng]) : null;
+  return { ...b, distance_km: km == null ? null : Math.round(km * 100) / 100, estimated_time_min: km == null ? null : Math.round((km / AVG_CITY_SPEED_KMH) * 600) / 10 };
+}
+const nearby = () => ST.banks.filter((b) => b.distance_km != null && b.distance_km <= ST.radius);
+const bankOf = (id) => ST.bankMap[id];
+
+/* ───────── data ───────── */
+async function loadRequestor(id) {
+  const s = await getDoc(doc(db, "requestors", id));
+  if (!s.exists()) throw new Error("No facility found with that ID.");
+  ST.req = { ...s.data(), id: s.id };
+  store.set(KEY, s.id);
+}
+async function loadData() {
+  const r = me();
+  const [banks, reqs] = await Promise.all([
+    getDocs(collection(db, "blood_banks")),
+    getDocs(query(collection(db, "hospital_requests"), where("requestor_id", "==", r.id))),
+  ]);
+  ST.banks = banks.docs.map((x) => withTravel({ ...x.data(), id: x.id })).sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9));
+  ST.bankMap = Object.fromEntries(ST.banks.map((b) => [b.id, b]));
+  ST.reqs = reqs.docs.map((x) => ({ ...x.data(), id: x.id })).sort((a, b) => (toDate(b.created_at) || 0) - (toDate(a.created_at) || 0));
+}
+
+/* ───────── render ───────── */
+function renderBanner() {
+  const r = ST.req;
+  document.body.classList.toggle("has-bank", !!r);
+  $("#reqBadge").hidden = !r;
+  $("#reqIdInput").value = r?.id || "";
+  if (!r) { $("#reqStatus").textContent = "No facility loaded. Register, sign in, or paste an existing requestor_id."; $("#bannerInfo").innerHTML = ""; return; }
+  $("#reqStatus").textContent = r.facility_name;
+  $("#badgeText").textContent = r.facility_name;
+  $("#bannerInfo").innerHTML = `${chip(r.facility_type === "clinic" ? "Clinic" : "Hospital", "info")} <span class="muted-inline">ID <code>${esc(r.id)}</code></span> ${copyBtn(r.id)}`;
+}
+function renderDashboard() {
+  const r = ST.req; if (!r) return;
+  const n = (f) => ST.reqs.filter(f).length, stat = (b, s) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`;
+  const near25 = ST.banks.filter((b) => b.distance_km != null && b.distance_km <= 25).length;
+  $("#stats").innerHTML = stat(n((x) => x.status === "open"), "Open requests") + stat(n((x) => x.status === "criteria_fulfilled"), "Accepted")
+    + stat(n((x) => String(x.status).startsWith("rejected")), "Rejected") + stat(near25, "Nearby blood banks (25 km)");
+  const kv = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
+  $("#facility").innerHTML = `<dl class="kv">${kv("Facility", r.facility_name)}${kv("Type", r.facility_type)}${kv("Contact person", r.contact_person)}${kv("Phone", r.phone)}${kv("Address", r.address)}${kv("Coordinates", r.lat != null ? `${r.lat}, ${r.lng}` : "")}</dl>`;
+}
+function renderBanks() {
+  if (!ST.req) return;
+  const list = nearby();
+  $("#bCount").textContent = list.length;
+  $("#bankList").innerHTML = list.map((b) => `<li class="item bank-card" style="display:block;cursor:pointer" data-bank="${b.id}">
+    <div class="row" style="justify-content:space-between"><strong>${esc(b.name)}</strong>${chip(b.distance_km.toFixed(1) + " km", "warn")}</div>
+    <p class="muted">${esc(b.address || "")}</p>
+    <div class="row">${chip("~" + b.estimated_time_min + " min ETA", "info")} ${b.hosts_camps ? chip("Hosts camps", "ok") : ""} ${b.donor_mode ? chip(b.donor_mode + " donors") : ""}
+      ${b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ""}</div>
+    <p><button class="btn btn--sm" type="button" data-act="req" data-id="${b.id}">Request Blood</button></p></li>`).join("")
+    || `<li class="bank-empty">No blood banks within ${ST.radius} km. Try a larger radius.</li>`;
+  drawMap();
+}
+function drawMap() {
+  if (!ST.req || typeof L === "undefined" || ST.req.lat == null) return;
+  if (!ST.map) {
+    ST.map = L.map("map").setView(here(), 11);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(ST.map);
+    ST.layer = L.layerGroup().addTo(ST.map);
+  }
+  ST.layer.clearLayers(); ST.markers = {}; ST.line = null;
+  L.circleMarker(here(), { radius: 10, color: "#222", weight: 3, fillColor: "#ffd700", fillOpacity: 1 }).bindPopup(`<b>${esc(ST.req.facility_name)}</b><br>Your facility`).addTo(ST.layer);
+  const pts = [here()];
+  nearby().forEach((b) => {
+    ST.markers[b.id] = L.circleMarker([b.lat, b.lng], { radius: 8, color: "#222", weight: 2, fillColor: "#C62828", fillOpacity: 1 })
+      .bindPopup(`<b>${esc(b.name)}</b><br>${b.distance_km.toFixed(1)} km · ~${b.estimated_time_min} min`).addTo(ST.layer);
+    ST.markers[b.id].on("click", () => focusBank(b.id, false));
+    pts.push([b.lat, b.lng]);
+  });
+  if (pts.length > 1) ST.map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+  setTimeout(() => ST.map.invalidateSize(), 150);
+}
+function focusBank(id, fly = true) {
+  const b = bankOf(id); if (!b || !ST.map) return;
+  ST.selected = id;
+  if (ST.line) ST.line.remove();
+  ST.line = L.polyline([here(), [b.lat, b.lng]], { color: "#C62828", weight: 3, dashArray: "6 8" }).addTo(ST.map);
+  if (fly) ST.map.flyTo([b.lat, b.lng], 13);
+  ST.markers[id]?.openPopup();
+  $$(".bank-card").forEach((c) => { c.style.borderColor = c.dataset.bank === id ? "var(--red-700)" : ""; });
+  $("#routeInfo").textContent = `${b.name}: ${b.distance_km.toFixed(1)} km away, about ${b.estimated_time_min} min by road (estimate at ${AVG_CITY_SPEED_KMH} km/h).`;
+}
+function renderBankSelect(preselect) {
+  const sel = $("#bankSelect"), keep = preselect || sel.value;
+  const opts = nearby().slice();
+  if (keep && bankOf(keep) && !opts.some((b) => b.id === keep)) opts.unshift(bankOf(keep));
+  sel.innerHTML = `<option value="">Select a nearby blood bank…</option>` + opts.map((b) => `<option value="${b.id}">${esc(b.name)}${b.distance_km != null ? ` · ${b.distance_km.toFixed(1)} km` : ""}</option>`).join("");
+  sel.value = keep && opts.some((b) => b.id === keep) ? keep : "";
+}
+function renderRequests() {
+  if (!ST.req) return;
+  const f = $("#statusFilter").value, rows = ST.reqs.filter((r) => f === "all" || r.status === f);
+  $("#rCount").textContent = rows.length;
+  $("#reqList").innerHTML = rows.map((r) => {
+    const b = bankOf(r.blood_bank_id), [label, kind] = STATUS[r.status] || [r.status, "info"];
+    return `<li class="item" style="display:block"><div class="row" style="justify-content:space-between"><strong>${esc(r.blood_group_needed)} · ${esc(r.units_required)} unit(s)</strong>${chip(label, kind)}</div>
+      <p class="muted">${esc(b?.name || "Blood bank")}${b?.phone ? ` · <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ""}</p>
+      <div class="row">${chip(r.delivery_mode || "-")} ${r.distance_km != null ? chip(r.distance_km + " km") : ""} ${r.estimated_time_min != null ? chip("~" + r.estimated_time_min + " min") : ""}</div>
+      <p class="muted">Requested ${fmt(r.created_at)}${r.responded_at ? ` · Responded ${fmt(r.responded_at)}` : ""}</p>
+      ${r.notes ? `<p>${esc(r.notes)}</p>` : ""}
+      ${r.rejection_reason ? `<p class="muted"><b>Reason:</b> ${esc(r.rejection_reason)}</p>` : ""}
+      <div class="row"><span class="muted-inline">ID <code>${esc(r.id)}</code></span>${copyBtn(r.id)}
+      ${r.status === "open" ? `<button class="btn btn--ghost btn--sm" type="button" data-act="cancel" data-id="${r.id}"><span class="btn__label">Cancel request</span><span class="btn__spinner" aria-hidden="true"></span></button>` : ""}</div></li>`;
+  }).join("") || `<li class="bank-empty">No requests found.</li>`;
+}
+const renderAll = () => { renderBanner(); renderDashboard(); renderBanks(); renderBankSelect(); renderRequests(); };
+async function refresh() { if (ST.req) await loadData(); renderAll(); }
+
+/* ───────── tabs ───────── */
+let current = "dashboard";
+function showTab(name, scroll = true) {
+  current = name;
+  $$(".panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  $$(".side__btn").forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle("is-active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+  if (name === "banks") setTimeout(() => ST.map?.invalidateSize(), 100);
+  if (scroll && $("#workspace").getBoundingClientRect().top < 0) $("#jumpWorkspace").click();
+}
+$$(".side__btn").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+$("#sideToggle").addEventListener("click", () => { const o = $("#side").classList.toggle("is-open"); $("#sideToggle").setAttribute("aria-expanded", o); });
+
+/* ───────── interactions ───────── */
+document.addEventListener("click", async (e) => {
+  const copy = e.target.closest("[data-copy]");
+  if (copy) { try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1200); } catch { /* blocked */ } return; }
+  const go = e.target.closest("[data-tab-go]");
+  if (go) { showTab(go.dataset.tabGo); return; }
+  const act = e.target.closest("[data-act]");
+  if (act?.dataset.act === "req") { renderBankSelect(act.dataset.id); $("#bankSelect").value = act.dataset.id; showAlert("new", ""); $("#confirmCard").hidden = true; showTab("new"); return; }
+  if (act?.dataset.act === "cancel") {
+    if (!confirm("Cancel this request? It will be removed.")) return;
+    showAlert("requests", ""); setBusy(act, true);
+    try { await deleteDoc(doc(db, "hospital_requests", act.dataset.id)); await refresh(); showAlert("requests", "Request cancelled.", "ok"); }
+    catch (err) { showAlert("requests", errText(err)); setBusy(act, false); }
+    return;
+  }
+  const card = e.target.closest(".bank-card");
+  if (card && !e.target.closest("a,button")) focusBank(card.dataset.bank);
+});
+$("#radius").addEventListener("input", (e) => { const v = Number(e.target.value); if (v > 0) { ST.radius = v; renderBanks(); renderBankSelect(); } });
+$("#statusFilter").addEventListener("change", renderRequests);
+$("#refreshBtn").addEventListener("click", async (e) => {
+  const btn = e.currentTarget; showAlert("requests", ""); setBusy(btn, true);
+  try { await refresh(); } catch (err) { showAlert("requests", errText(err)); } finally { setBusy(btn, false); }
+});
+
+$("#newForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget, btn = $('[type="submit"]', form);
+  showAlert("new", ""); $("#confirmCard").hidden = true; setBusy(btn, true);
+  try {
+    const r = me();
+    const bankId = form.elements.manual_bank.value.trim() || form.elements.bank.value;
+    if (!bankId) throw new Error("Choose a blood bank, or paste a blood_bank_id.");
+    const group = form.elements.group.value, units = Number(form.elements.units.value);
+    if (!group) throw new Error("Choose the blood group needed.");
+    if (!Number.isInteger(units) || units < 1) throw new Error("Units required must be a whole number of at least 1.");
+    let bank = bankOf(bankId);
+    if (!bank) { const s = await getDoc(doc(db, "blood_banks", bankId)); if (!s.exists()) throw new Error("No blood bank found with that ID."); bank = withTravel({ ...s.data(), id: s.id }); ST.bankMap[bank.id] = bank; }
+    const payload = {
+      requestor_id: r.id, blood_bank_id: bank.id, blood_group_needed: group, units_required: units,
+      delivery_mode: form.elements.mode.value, notes: form.elements.notes.value.trim() || null,
+      distance_km: bank.distance_km, estimated_time_min: bank.estimated_time_min,
+      status: "open", rejection_reason: null, created_at: serverTimestamp(), responded_at: null,
+    };
+    const ref = await addDoc(collection(db, "hospital_requests"), payload);
+    $("#confirmCard").innerHTML = `<div class="result"><div class="result__head">${chip("Request sent", "ok")}<strong>${esc(bank.name)}</strong></div>
+      <p>Request ID <code>${esc(ref.id)}</code> ${copyBtn(ref.id)}</p>
+      <p class="muted">${esc(group)} · ${units} unit(s) · ${esc(payload.delivery_mode)}${bank.distance_km != null ? ` · ${bank.distance_km.toFixed(1)} km · ~${bank.estimated_time_min} min` : ""}</p>
+      <div class="btn-row"><button class="btn btn--sm" type="button" data-tab-go="requests">View my requests</button></div></div>`;
+    $("#confirmCard").hidden = false;
+    form.reset(); renderBankSelect();
+    await refresh();
+  } catch (err) { showAlert("new", errText(err)); } finally { setBusy(btn, false); }
+});
+
+/* ───────── profile banner + session ───────── */
+async function start(id, btn) {
+  showAlert("banner", ""); setBusy(btn, true);
+  try { await loadRequestor(id.trim()); await refresh(); showTab(current, false); }
+  catch (err) { showAlert("banner", errText(err)); }
+  finally { setBusy(btn, false); }
+}
+$("#reqLoadForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const id = $("#reqIdInput").value;
+  if (!id.trim()) { showAlert("banner", "Paste a requestor_id first."); return; }
+  if (!db) { showAlert("banner", "Firebase is not configured. Check js/firebase-config.js."); return; }
+  start(id, $('[type="submit"]', e.currentTarget));
+});
+$("#forgetBtn").addEventListener("click", () => { store.del(KEY); ST.req = null; ST.reqs = []; renderAll(); showAlert("banner", "Facility forgotten on this device.", "ok"); });
+$("#signOutBtn").addEventListener("click", async () => {
+  try { if (auth) await signOut(auth); } catch { /* ignore */ }
+  store.del(KEY); store.del("yggdrasil.role");
+  window.location.href = "index.html";
+});
+
+showTab("dashboard", false);
+renderBanner();
+if (!db) {
+  $("#reqStatus").textContent = "Firebase is not configured.";
+  showAlert("banner", "Firebase is not configured. Set your keys in js/firebase-config.js.");
+} else if (store.get(KEY)) {
+  start(store.get(KEY));
+} else if (auth) {
+  $("#reqStatus").textContent = "Looking for your facility profile…";
+  onAuthStateChanged(auth, async (user) => {
+    if (ST.req) return;
+    if (!user?.email) { $("#reqStatus").textContent = "No facility loaded. Register, sign in, or paste an existing requestor_id."; return; }
+    try {
+      const s = await getDocs(query(collection(db, "requestors"), where("email", "==", user.email), limit(1)));
+      if (s.empty) { $("#reqStatus").textContent = "No facility profile found for this account. Register to create one."; return; }
+      await start(s.docs[0].id);
+    } catch (err) { showAlert("banner", errText(err)); }
+  });
+}
+
+  </script>
+</body>
+</html>

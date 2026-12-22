@@ -492,6 +492,7 @@ $("#year").textContent = new Date().getFullYear();
 const roleCards = [...document.querySelectorAll(".role")];
 let role = localStorage.getItem(ROLE_KEY);
 
+
 function setRole(next) {
   role = next;
   if (next) localStorage.setItem(ROLE_KEY, next);
