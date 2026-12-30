@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yggdrasil · Camp Chat & Check-In</title>
+<style>
+:root{color-scheme:light;--red:#b71c1c;--ink:#25191a;--muted:#756668;--line:#eadcdd;--paper:#fff;--bg:#fbf8f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}.wrap{max-width:920px;margin:40px auto;padding:0 18px}.brand{color:var(--red);font-weight:800;letter-spacing:.08em}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 28px #5410150c}h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:5px 0}h2{font-size:1.2rem;margin:0 0 8px}p{color:var(--muted);margin:5px 0 14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,input{font:inherit;border-radius:10px;padding:10px 13px}input{border:1px solid var(--line);background:white;min-width:210px;flex:1}button{border:1px solid var(--red);background:var(--red);color:white;font-weight:650;cursor:pointer}button.secondary{background:white;color:var(--red)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#211719;color:#f8eeee;padding:14px;border-radius:12px;font-size:12px}.status{padding:12px;border-radius:12px;background:#f8eeee;color:var(--ink);min-height:46px}.pill{display:inline-block;border-radius:999px;background:#fff0c2;color:#754b00;padding:2px 9px;font-size:12px;font-weight:700}.modal{position:fixed;inset:0;background:#14090acc;display:grid;place-items:center;padding:18px;z-index:5}.dialog{background:white;border-radius:18px;padding:20px;max-width:460px;width:100%}.dialog video{width:100%;max-height:240px;background:#111;border-radius:12px}.hidden{display:none!important}small{color:var(--muted)}code{background:#f3eeee;padding:2px 5px;border-radius:5px}
+</style>
+</head>
+<body><main class="wrap">
+<div class="brand">YGGDRASIL</div><h1>Camp Chat & QR / ID Check-In</h1><p>Reusable Firestore transaction helpers with a browser-friendly scanner fallback.</p>
+<section class="card"><h2>Scanner smoke test</h2><p>Try the camera when supported, or use manual ID entry. This preview reports the scanned value; it does not write to Firestore.</p><div class="row"><button id="scan">Open QR / manual scanner</button><span id="scanResult" class="status" style="flex:1">Waiting for a scan.</span></div></section>
+<section class="card"><h2>Firestore integration</h2><p>Import the exported functions from this file's module source or copy the module into your app. Pass your initialized Firestore instance and the signed-in Firebase user.</p><pre>subscribeCampChat(db, campId, currentUser, campDoc, (messages, access) => {
+  renderMessages(messages, access.canSend);
+});
+
+await processDonorAttendanceScan(db, {
+  campId, regId, bloodBagId, bankId
+});
+
+await processVolunteerQrScan(db, { campId, regId, bankId });</pre>
+<div class="status" id="moduleStatus">Loading Firebase module helpers…</div></section>
+<section class="card"><h2>Data assumptions</h2><small>Aligned to the supplied Yggdrasil portals: camp registrations are stored in <code>camps/{campId}.registrations</code>; volunteer records are in <code>camps/{campId}/volunteers/{regId}</code>; donors in <code>donors/{donorId}</code>; blood bags in <code>blood_bags/{bloodBagId}</code>. See notes in the module source for adapting other schemas.</small></section>
+</main>
+<div id="scannerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="dialog"><div class="row" style="justify-content:space-between"><h2 id="scannerTitle">Scan QR code</h2><button class="secondary" id="closeScanner" type="button">Close</button></div><p id="scannerHint">Point your camera at a QR code, or enter an ID below.</p><video id="scannerVideo" playsinline muted></video><div class="row" style="margin-top:12px"><input id="manualCode" autocomplete="off" placeholder="Donor or registration ID"><button id="submitManual" type="button">Use ID</button></div><small>Camera access requires HTTPS or localhost. Manual entry is always available.</small></div></div>
+<script type="module">
+import { collection, doc, getDoc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, Timestamp, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const RARE_GROUPS = new Set(['O-', 'A-', 'B-', 'AB-']);
+export function getShinyMultiplier(donor) {
+  return (donor?.is_rare_shiny ?? RARE_GROUPS.has(String(donor?.blood_group || '').toUpperCase())) ? 5 : 1;
+}
+const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const asMillis = value => {
+  if (!value) return NaN;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  if (typeof value.seconds === 'number') return value.seconds * 1000 + (value.nanoseconds || 0) / 1e6;
+  return new Date(value).getTime();
+};
+
+/**
+ * Camp schema: camps/{campId}.bankId (or blood_bank_id), speakerIds;
+ * accepted volunteer: camps/{campId}/volunteers/{uid}.status === 'accepted'.
+ * Bank staff may read/post; accepted volunteers may read, and only listed speakers post.
+ * Returns the unsubscribe function. onMessages receives (messages, access).
+ */
+export function subscribeCampChat(db, campId, currentUser, campDoc, onMessages) {
+  if (!campId || !currentUser?.uid) throw new Error('campId and signed-in currentUser are required.');
+  if (typeof onMessages !== 'function') throw new TypeError('onMessages must be a function.');
+  let stopped = false, messageUnsub = null;
+  const uid = currentUser.uid;
+  const bankId = campDoc?.bankId ?? campDoc?.blood_bank_id;
+  const isBankStaff = bankId === uid;
+  const isSpeaker = (campDoc?.speakerIds || []).includes(uid);
+  const volunteerRef = doc(db, 'camps', campId, 'volunteers', uid);
+
+  (async () => {
+    let acceptedVolunteer = false;
+    if (!isBankStaff) {
+      const volunteerSnap = await getDoc(volunteerRef);
+      acceptedVolunteer = volunteerSnap.exists() && volunteerSnap.data()?.status === 'accepted';
+    }
+    if (stopped) return;
+    const canRead = isBankStaff || acceptedVolunteer;
+    const canSend = isBankStaff || (acceptedVolunteer && isSpeaker);
+    const access = { canRead, canSend, isBankStaff, acceptedVolunteer, isSpeaker };
+    if (!canRead) { onMessages([], access); return; }
+    const messagesQuery = query(collection(db, 'camps', campId, 'messages'), orderBy('createdAt', 'asc'));
+    messageUnsub = onSnapshot(messagesQuery, snap => {
+      const messages = snap.docs.map(item => ({ id: item.id, ...item.data() }));
+      // Keep pinned announcements at the top while preserving chronological order within groups.
+      messages.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || asMillis(a.createdAt) - asMillis(b.createdAt));
+      onMessages(messages, access);
+    }, error => onMessages([], { ...access, error }));
+  })().catch(error => { if (!stopped) onMessages([], { canRead: false, canSend: false, error }); });
+
+  return () => { stopped = true; messageUnsub?.(); };
+}
+
+/** Toggle a message's pinned state. Caller must enforce bank staff or accepted speaker UI access. */
+export async function pinCampAnnouncement(db, { campId, messageId, pinned = true, currentUser, campDoc }) {
+  const uid = currentUser?.uid;
+  const isBankStaff = (campDoc?.bankId ?? campDoc?.blood_bank_id) === uid;
+  const isSpeaker = (campDoc?.speakerIds || []).includes(uid);
+  if (!uid || (!isBankStaff && !isSpeaker)) throw new Error('Only camp bank staff or camp speakers can pin announcements.');
+  if (!isBankStaff) {
+    const volunteerSnap = await getDoc(doc(db, 'camps', campId, 'volunteers', uid));
+    if (!volunteerSnap.exists() || volunteerSnap.data()?.status !== 'accepted') throw new Error('Only accepted volunteers can pin camp announcements.');
+  }
+  const msgRef = doc(db, 'camps', campId, 'messages', messageId);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(msgRef);
+    if (!snap.exists()) throw new Error('Announcement not found.');
+    tx.update(msgRef, { pinned: Boolean(pinned), pinnedAt: pinned ? serverTimestamp() : null, pinnedBy: pinned ? uid : null });
+  });
+}
+
+/**
+ * Donor attendance uses the portal's embedded camp.registrations array.
+ * regId matches registration.id / registration_id / donor_id. If your app stores
+ * each registration as a subcollection document, replace this lookup with that doc ref.
+ */
+export async function processDonorAttendanceScan(db, { campId, regId, bloodBagId, bankId }) {
+  if (!campId || !regId || !bloodBagId || !bankId) throw new Error('campId, regId, bloodBagId and bankId are required.');
+  const campRef = doc(db, 'camps', campId);
+  const bagRef = doc(db, 'blood_bags', bloodBagId);
+  return runTransaction(db, async tx => {
+    // All reads happen before writes (Firestore transaction requirement).
+    const [campSnap, bagSnap] = await Promise.all([tx.get(campRef), tx.get(bagRef)]);
+    if (!campSnap.exists()) throw new Error('Camp not found.');
+    if (bagSnap.exists()) throw new Error('This bloodBagId has already been recorded.');
+    const camp = campSnap.data();
+    if ((camp.bankId ?? camp.blood_bank_id) !== bankId) throw new Error('Camp does not belong to this blood bank.');
+    const registrations = [...(camp.registrations || [])];
+    const index = registrations.findIndex(r => [r.id, r.registration_id, r.registrationId, r.donor_id, r.donorId].some(v => v != null && String(v) === String(regId)));
+    if (index < 0) throw new Error('Donor registration not found in this camp.');
+    const registration = registrations[index];
+    if (registration.status === 'attended' || registration.attended === true || registration.state === 'completed') throw new Error('This donor is already marked attended.');
+    const donorId = registration.donor_id ?? registration.donorId;
+    if (!donorId) throw new Error('Registration has no donor_id.');
+    const donorRef = doc(db, 'donors', donorId);
+    const donorSnap = await tx.get(donorRef);
+    if (!donorSnap.exists()) throw new Error('Donor profile not found.');
+    const donor = donorSnap.data();
+    const multiplier = getShinyMultiplier(donor);
+    const points = 100 * multiplier;
+    const nowIso = new Date().toISOString();
+    registrations[index] = { ...registration, status: 'attended', state: 'completed', attended: true, blood_bag_id: bloodBagId, completed_at: nowIso, points_awarded: points };
+    tx.update(campRef, { registrations });
+    tx.update(donorRef, { total_points: increment(points), lastDonationDate: serverTimestamp() });
+    tx.set(bagRef, { blood_bag_id: bloodBagId, donor_id: donorId, blood_bank_id: bankId, target_type: 'camp', target_id: campId, collected_at: nowIso });
+    return { donorId, bloodBagId, points, multiplier, status: 'attended' };
+  });
+}
+
+/** Volunteer records live at camps/{campId}/volunteers/{regId}. */
+export async function processVolunteerQrScan(db, { campId, regId, bankId }) {
+  if (!campId || !regId || !bankId) throw new Error('campId, regId and bankId are required.');
+  const campRef = doc(db, 'camps', campId);
+  const volunteerRef = doc(db, 'camps', campId, 'volunteers', regId);
+  return runTransaction(db, async tx => {
+    const [campSnap, volunteerSnap] = await Promise.all([tx.get(campRef), tx.get(volunteerRef)]);
+    if (!campSnap.exists() || (campSnap.data().bankId ?? campSnap.data().blood_bank_id) !== bankId) throw new Error('Camp not found for this blood bank.');
+    if (!volunteerSnap.exists()) throw new Error('Volunteer registration not found.');
+    const volunteer = volunteerSnap.data();
+    if (volunteer.status !== 'accepted') throw new Error('Only accepted volunteers can check in or out.');
+    if (volunteer.checkedOutAt) throw new Error('This volunteer has already checked out.');
+
+    if (!volunteer.checkedInAt) {
+      tx.update(volunteerRef, { checkedInAt: serverTimestamp() });
+      return { step: 'checked_in', status: 'checked_in' };
+    }
+
+    const donorId = volunteer.donorId ?? volunteer.donor_id;
+    if (!donorId) throw new Error('Volunteer record has no donorId for points.');
+    const donorRef = doc(db, 'donors', donorId);
+    const donorSnap = await tx.get(donorRef);
+    if (!donorSnap.exists()) throw new Error('Donor profile not found, so volunteer points cannot be awarded.');
+    const checkedOutAt = Timestamp.now();
+    const elapsedMs = checkedOutAt.toMillis() - asMillis(volunteer.checkedInAt);
+    if (!Number.isFinite(elapsedMs) || elapsedMs < 0) throw new Error('Invalid check-in timestamp.');
+    const hours = Math.max(0.25, round2(elapsedMs / 3_600_000));
+    const points = Math.round(hours * 5);
+    tx.update(volunteerRef, { checkedOutAt, hoursLogged: hours, pointsAwarded: points, status: 'attended', attended: true });
+    tx.update(donorRef, { total_points: increment(points) });
+    return { step: 'checked_out', status: 'attended', hours, points, donorId };
+  });
+}
+
+/** Camera QR scanner with immediate manual fallback. Resolves to a cleanup function. */
+export async function openQrOrManualScanner({ onCode }) {
+  if (typeof onCode !== 'function') throw new TypeError('onCode callback is required.');
+  const modal = document.querySelector('#scannerModal');
+  const video = document.querySelector('#scannerVideo');
+  const input = document.querySelector('#manualCode');
+  const hint = document.querySelector('#scannerHint');
+  modal.classList.remove('hidden'); input.value = '';
+  let stream = null, raf = 0, detector = null, closed = false, delivered = false;
+  const cleanup = () => {
+    closed = true; cancelAnimationFrame(raf);
+    stream?.getTracks().forEach(track => track.stop()); stream = null;
+    video.srcObject = null; modal.classList.add('hidden');
+    document.querySelector('#closeScanner').removeEventListener('click', cleanup);
+  };
+  const deliver = value => {
+    const code = String(value || '').trim();
+    if (!code || delivered) return;
+    delivered = true; cleanup(); onCode(code);
+  };
+  document.querySelector('#closeScanner').addEventListener('click', cleanup, { once: true });
+  document.querySelector('#submitManual').onclick = () => deliver(input.value);
+  input.onkeydown = event => { if (event.key === 'Enter') deliver(input.value); };
+  input.focus();
+
+  // Show manual entry immediately; camera starts opportunistically and never blocks fallback.
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+    hint.textContent = 'Camera QR scanning is unavailable here. Enter the donor or registration ID below.';
+    return cleanup;
+  }
+  try {
+    detector = new BarcodeDetector({ formats: ['qr_code'] });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (closed) { stream.getTracks().forEach(t => t.stop()); return cleanup; }
+    video.srcObject = stream; await video.play();
+    hint.textContent = 'Camera ready. Hold the QR code in view, or enter an ID below.';
+    const scanFrame = async () => {
+      if (closed || delivered) return;
+      try {
+        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          const codes = await detector.detect(video);
+          if (codes[0]?.rawValue) return deliver(codes[0].rawValue);
+        }
+      } catch (error) { /* Keep scanning; manual input remains available. */ }
+      raf = requestAnimationFrame(scanFrame);
+    };
+    scanFrame();
+  } catch (error) {
+    hint.textContent = 'Camera permission or hardware unavailable. Enter the ID manually to continue.';
+    stream?.getTracks().forEach(t => t.stop()); stream = null;
+    input.focus();
+  }
+  return cleanup;
+}
+
+// Expose helpers for console use and the preview harness.
+window.YggdrasilCampFlow = { subscribeCampChat, processDonorAttendanceScan, processVolunteerQrScan, openQrOrManualScanner, pinCampAnnouncement, getShinyMultiplier };
+document.querySelector('#moduleStatus').textContent = 'Module loaded. Firestore helpers are ready; call them with your initialized db and authenticated user.';
+document.querySelector('#scan').addEventListener('click', async () => {
+  await openQrOrManualScanner({ onCode: code => { document.querySelector('#scanResult').textContent = `Received ID: ${code}`; } });
+});
+</script></body></html>
