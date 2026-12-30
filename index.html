@@ -128,8 +128,27 @@ a { color: inherit; }
 
 .link { color: var(--red-700); font-weight: 600; }
 .portals__note { margin: 0; text-align: center; color: var(--muted); font-size: .95rem; }
-.portals__status { margin: 0; text-align: center; }
-.portals__status:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px 20px; background: var(--card); border: 1.5px solid var(--red-700); border-radius: var(--r); box-shadow: var(--shadow); }
+.actions p { margin: 0; flex: 1 1 220px; font-weight: 600; overflow-wrap: anywhere; }
+.textbtn { border: 0; background: none; padding: 8px; cursor: pointer; font: 600 .9rem var(--font-body); color: var(--red-700); }
+
+/* ── Sign-in dialog ── */
+.modal { width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 24px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+.modal::backdrop { background: rgba(20, 6, 8, .65); backdrop-filter: blur(4px); }
+.modal__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.modal h3 { font-size: 1.35rem; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-weight: 500; font-size: .9rem; margin-bottom: 6px; }
+.field input { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; }
+.field input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px rgba(198, 40, 40, .2); }
+.control { position: relative; }
+.control input { padding-right: 70px; }
+.control .textbtn { position: absolute; right: 6px; top: 5px; }
+.alert { padding: 10px 14px; margin: 0 0 14px; border-radius: 12px; background: var(--red-50); color: var(--ink); border: 1px solid var(--red-500); font-size: .92rem; }
+.modal .btn { width: 100%; }
+.modal__or { text-align: center; color: var(--muted); margin: 10px 0; font-size: .85rem; }
+.btn__spinner { display: none; width: 18px; height: 18px; border: 2.5px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+.btn.is-loading .btn__spinner { display: inline-block; }
 [hidden] { display: none !important; }
 
 /* ── Map ── */
@@ -252,7 +271,7 @@ a { color: inherit; }
     <section class="section" id="portals" aria-labelledby="portals-title">
       <div class="section__head">
         <h2 id="portals-title">Choose your portal</h2>
-        <p>Pick the role that fits you to register or open your portal. We remember your choice on this device.</p>
+        <p>Pick the role that fits you then sign in or register. We remember your choice on this device.</p>
       </div>
 
       <div class="portals">
@@ -298,7 +317,12 @@ a { color: inherit; }
           </button>
         </div>
 
-        <p class="portals__status" id="portalStatus" role="status" aria-live="polite"></p>
+        <div class="actions" id="roleActions" hidden>
+          <p id="actionsText" role="status"></p>
+          <button class="btn" id="signInAction" type="button">Sign in</button>
+          <a class="btn btn--ghost" id="registerAction" href="register.html">Register</a>
+          <button class="textbtn" id="signOutBtn" type="button" hidden>Sign out</button>
+        </div>
         <p class="portals__note">New to Yggdrasil? <a class="link" id="registerLink" href="register.html">Create an account</a></p>
       </div>
     </section>
@@ -325,6 +349,30 @@ a { color: inherit; }
   <button class="to-top" id="toTop" type="button" aria-label="Back to top" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
   </button>
+
+  <dialog class="modal" id="signInModal" aria-labelledby="signInTitle">
+    <div class="modal__head">
+      <h3 id="signInTitle">Sign in</h3>
+      <button class="textbtn" id="closeModal" type="button">Close</button>
+    </div>
+    <p class="alert" id="formAlert" role="alert" hidden></p>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="control">
+          <input id="password" type="password" autocomplete="current-password" />
+          <button class="textbtn" id="togglePw" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+      </div>
+      <button class="btn" id="submitBtn" type="submit"><span class="btn__spinner" aria-hidden="true"></span><span>Sign in</span></button>
+    </form>
+    <p class="modal__or">or</p>
+    <button class="btn btn--ghost" id="googleBtn" type="button"><span class="btn__spinner" aria-hidden="true"></span><span>Continue with Google</span></button>
+  </dialog>
 
   <footer class="foot">© <span id="year"></span> Yggdrasil · Community blood donor registry and emergency request system</footer>
 
@@ -418,10 +466,11 @@ a { color: inherit; }
   <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged,
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup,
+  GoogleAuthProvider, signOut,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, query, where, limit,
+  getFirestore, collection, getDocs,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   firebaseConfig, SEARCH_RADIUS_KM, ROLE_ROUTES, ROLE_LABELS,
@@ -452,79 +501,116 @@ const app = configured ? (getApps().length ? getApp() : initializeApp(firebaseCo
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
 
-/* Which profiles does this user already have? Matched by email, as register.html does. */
-const COLLECTIONS = { donor: "donors", blood_bank: "blood_banks", requestor: "requestors" };
+/* Action bar + sign-in dialog. Every element used here exists in the markup above. */
+const modal = $("#signInModal");
+const actions = $("#roleActions");
+let currentUser = null;
+let busy = false;
 
-async function registeredRoles(user) {
-  if (!user.email) return [];
-  const found = await Promise.all(Object.entries(COLLECTIONS).map(async ([r, name]) => {
-    const snap = await getDocs(query(collection(db, name), where("email", "==", user.email), limit(1)));
-    return snap.empty ? null : r;
-  }));
-  return found.filter(Boolean);
-}
+const goToPortal = () => location.assign(ROLE_ROUTES[role]);
 
-function statusLink(href, text, r) {
-  const a = document.createElement("a");
-  a.className = "link";
-  a.href = href;
-  a.textContent = text;
-  a.addEventListener("click", () => localStorage.setItem(ROLE_KEY, r));
-  return a;
-}
-
-let routing = false;
-/** Signed out or no profile yet: register. Existing account: never forced into registration. */
-async function openRole(next) {
-  if (routing) return;
-  routing = true;
-  const status = $("#portalStatus");
-  try {
-    let user = null;
-    if (auth) {
-      status.textContent = "Checking your account…";
-      await auth.authStateReady();
-      user = auth.currentUser;
-    }
-    const mine = user ? await registeredRoles(user) : [];
-    status.textContent = "";
-
-    if (!mine.length) { location.assign(registerUrl(next)); return; }
-
-    const target = next ?? mine[0];
-    if (mine.includes(target)) {
-      localStorage.setItem(ROLE_KEY, target);
-      location.assign(ROLE_ROUTES[target]);
-      return;
-    }
-    // Registered under a different role: let them decide.
-    status.append(
-      `You're registered as ${mine.map((r) => ROLE_LABELS[r]).join(" and ")}. `,
-      ...mine.flatMap((r) => [statusLink(ROLE_ROUTES[r], `Open ${ROLE_LABELS[r]} portal`, r), " · "]),
-      statusLink(registerUrl(target), `Register as ${ROLE_LABELS[target]} too`, target),
-    );
-  } catch (err) {
-    console.warn("Account check failed", err);
-    const target = next ?? role;
-    status.textContent = "We couldn't check your account. ";
-    if (target) status.append(statusLink(ROLE_ROUTES[target], `Open ${ROLE_LABELS[target]} portal`, target), " · ");
-    status.append(statusLink(registerUrl(target), "Register", target ?? ""));
-  } finally { routing = false; }
+function renderActions() {
+  if (!(role in ROLE_ROUTES)) return;
+  const label = ROLE_LABELS[role];
+  $("#actionsText").textContent = currentUser
+    ? `${label} selected. Signed in as ${currentUser.email || currentUser.displayName || "your account"}.`
+    : `${label} selected.`;
+  $("#signInAction").textContent = currentUser ? `Open ${label} portal` : "Sign in";
+  $("#registerAction").href = registerUrl(role);
+  $("#signOutBtn").hidden = !currentUser;
 }
 
 roleCards.forEach((c) => c.addEventListener("click", () => {
   setRole(c.dataset.role);
-  openRole(c.dataset.role);
+  renderActions();
+  actions.hidden = false;
+  actions.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }));
-$("#registerLink").addEventListener("click", (e) => {
-  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-  e.preventDefault();
-  openRole(role);
+
+function showAlert(msg) {
+  $("#formAlert").textContent = msg;
+  $("#formAlert").hidden = !msg;
+}
+
+$("#signInAction").addEventListener("click", async () => {
+  if (auth) await auth.authStateReady();
+  if (auth?.currentUser) { goToPortal(); return; }
+  $("#signInTitle").textContent = `Sign in as ${ROLE_LABELS[role]}`;
+  showAlert("");
+  modal.showModal();
 });
+
+$("#signOutBtn").addEventListener("click", () => auth && signOut(auth));
+$("#closeModal").addEventListener("click", () => modal.close());
+modal.addEventListener("mousedown", (e) => {
+  const r = modal.getBoundingClientRect();
+  if (e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) modal.close();
+});
+
+function setPasswordVisible(show) {
+  $("#password").type = show ? "text" : "password";
+  const b = $("#togglePw");
+  b.textContent = show ? "Hide" : "Show";
+  b.setAttribute("aria-pressed", String(show));
+  b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+}
+$("#togglePw").addEventListener("click", () => setPasswordVisible($("#password").type === "password"));
+modal.addEventListener("close", () => {
+  $("#loginForm").reset();
+  setPasswordVisible(false);
+  showAlert("");
+});
+
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "Email or password is incorrect.",
+  "auth/user-not-found": "Email or password is incorrect.",
+  "auth/wrong-password": "Email or password is incorrect.",
+  "auth/invalid-email": "Enter a valid email address.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
+  "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
+  "auth/popup-blocked": "Your browser blocked the Google pop-up. Allow pop-ups and retry.",
+  "auth/network-request-failed": "Network error. Check your connection and try again.",
+  "auth/unauthorized-domain": "This domain isn't authorised for sign-in in Firebase.",
+};
+
+async function signInWith(button, attempt) {
+  if (busy) return;
+  if (!auth) { showAlert("Firebase isn't set up yet. Add your web config in js/firebase-config.js."); return; }
+  const buttons = [$("#submitBtn"), $("#googleBtn")];
+  busy = true;
+  showAlert("");
+  buttons.forEach((b) => (b.disabled = true));
+  button.classList.add("is-loading");
+  try {
+    await attempt();
+    if (modal.open) goToPortal();
+  } catch (err) {
+    showAlert(AUTH_ERRORS[err.code] || "Sign-in failed. Please try again.");
+  } finally {
+    busy = false;
+    buttons.forEach((b) => (b.disabled = false));
+    button.classList.remove("is-loading");
+  }
+}
+
+$("#loginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = $("#email").value.trim();
+  const password = $("#password").value;
+  if (!email || !password) { showAlert("Enter your email and password."); return; }
+  signInWith($("#submitBtn"), () => signInWithEmailAndPassword(auth, email, password));
+});
+$("#googleBtn").addEventListener("click", () =>
+  signInWith($("#googleBtn"), () => signInWithPopup(auth, new GoogleAuthProvider())));
+
+// Coming back with the browser's Back button shouldn't show a stale dialog.
+addEventListener("pageshow", (e) => { if (e.persisted && modal.open) modal.close(); });
 
 if (auth) {
   onAuthStateChanged(auth, async (user) => {
-    if (user) window.yggdrasilIdToken = await user.getIdToken();
+    currentUser = user;
+    renderActions();
+    window.yggdrasilIdToken = user ? await user.getIdToken() : null;
   });
 }
 setRole(role in ROLE_ROUTES ? role : null);
