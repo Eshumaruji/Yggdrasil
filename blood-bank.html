@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#C62828" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
 /* Shared tokens & base (from style.css) */
@@ -269,8 +269,554 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
   .banner__form { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .side, .meter span { transition: none; } }
-  </style>
-  <link rel="stylesheet" href="obsidian.css" />
+
+/* Camps: switch, dialogs, roster */
+.switch{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer;font-weight:600}
+.switch input{appearance:none;flex:none;width:52px;height:30px;border-radius:99px;background:#4a3338;position:relative;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;width:22px;height:22px;top:4px;left:4px;border-radius:50%;background:#fff;transition:left .2s}
+.switch input:checked{background:var(--red-700)}.switch input:checked::after{left:26px}
+.switch input:disabled{opacity:.4;cursor:not-allowed}
+dialog.sheet{position:fixed;z-index:50;width:min(680px,94vw);max-height:90dvh;overflow:auto;padding:24px;color:var(--ink);background:#14090c;border:1px solid var(--line);border-radius:20px}
+dialog.sheet::backdrop{background:rgba(0,0,0,.7)}
+dialog.drawer{margin:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-height:100dvh;border-radius:20px 0 0 20px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet__head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.panel input[type="date"],.panel input[type="time"]{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;color-scheme:dark}
+#pickMap{height:220px;border-radius:14px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;margin:16px 0}.tabs [aria-selected="false"]{background:transparent;color:var(--red-700)}
+.chat{max-height:38dvh;overflow:auto;margin-bottom:12px}
+#qrView{min-height:220px}
+
+/* obsidian.css */
+/* =====================================================================
+   YGGDRASIL — Smart Blood Donor Coordination System
+   File: obsidian.css
+   Theme: Obsidian Glass & Crimson Glow
+   Applies to: register.html & blood-bank.html
+   ===================================================================== */
+
+
+/* ── Theme Tokens (overrides light & prefers-color-scheme: dark) ── */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --bg: #070405 !important;
+  --card: rgba(20, 10, 13, 0.72) !important;
+  --ink: #f8eff0 !important;
+  --muted: #bba3a6 !important;
+  --line: rgba(255, 59, 92, 0.22) !important;
+
+  --red-900: #4d0714 !important;
+  --red-800: #a0142f !important;
+  --red-700: #ff3b5c !important;
+  --red-500: #ff3b5c !important;
+  --red-100: rgba(255, 59, 92, 0.28) !important;
+  --red-50: rgba(255, 59, 92, 0.12) !important;
+
+  /* Role accent tokens */
+  --donor: #ff3b5c;
+  --donor-soft: rgba(255, 59, 92, 0.14);
+  --donor-glow: rgba(255, 59, 92, 0.42);
+
+  --requestor: #ff8a2a;
+  --requestor-soft: rgba(255, 138, 42, 0.14);
+  --requestor-glow: rgba(255, 138, 42, 0.42);
+
+  --bank: #e0489e;
+  --bank-soft: rgba(224, 72, 158, 0.14);
+  --bank-glow: rgba(224, 72, 158, 0.42);
+
+  --glass-bg: rgba(18, 9, 12, 0.72);
+  --glass-border: rgba(255, 59, 92, 0.24);
+  --glass-shadow: 0 22px 55px -16px rgba(0, 0, 0, 0.8), 0 0 32px rgba(255, 59, 92, 0.12);
+  --input-bg: rgba(255, 255, 255, 0.045);
+  --input-border: rgba(255, 255, 255, 0.14);
+
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --r: 20px !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070405 !important;
+    --card: rgba(20, 10, 13, 0.72) !important;
+    --ink: #f8eff0 !important;
+    --muted: #bba3a6 !important;
+    --line: rgba(255, 59, 92, 0.22) !important;
+    --red-50: rgba(255, 59, 92, 0.12) !important;
+  }
+}
+
+/* ── Base & Near-Black Background with Crimson Radial Glows ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+  background-color: #070405 !important;
+  background-image:
+    radial-gradient(ellipse 60% 48% at 12% 8%, rgba(255, 59, 92, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 44% at 88% 82%, rgba(190, 20, 58, 0.16) 0%, transparent 68%),
+    radial-gradient(ellipse 40% 35% at 50% 0%, rgba(255, 59, 92, 0.09) 0%, transparent 60%) !important;
+  background-attachment: fixed !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Faint Yggdrasil World Tree watermark in bottom-right corner */
+body::after {
+  content: "";
+  position: fixed;
+  right: -40px;
+  bottom: -30px;
+  width: min(46vw, 440px);
+  height: min(46vw, 440px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.09;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%23ff3b5c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M120 225 V115'/%3E%3Cpath d='M120 190 C95 196 72 208 48 228'/%3E%3Cpath d='M120 190 C145 196 168 208 192 228'/%3E%3Cpath d='M120 205 C104 212 90 222 76 234'/%3E%3Cpath d='M120 205 C136 212 150 222 164 234'/%3E%3Cpath d='M120 140 C92 128 66 108 44 82'/%3E%3Cpath d='M120 140 C148 128 174 108 196 82'/%3E%3Cpath d='M120 120 C96 98 78 72 68 42'/%3E%3Cpath d='M120 120 C144 98 162 72 172 42'/%3E%3Cpath d='M120 115 C112 80 114 48 120 22'/%3E%3Ccircle cx='120' cy='76' r='54' stroke-dasharray='4 8' stroke-width='1.4' opacity='0.7'/%3E%3Ccircle cx='44' cy='82' r='4' fill='%23ff3b5c'/%3E%3Ccircle cx='196' cy='82' r='4' fill='%23ff3b5c'/%3E%3Ccircle cx='68' cy='42' r='3.5' fill='%23ff3b5c'/%3E%3Ccircle cx='172' cy='42' r='3.5' fill='%23ff3b5c'/%3E%3Ccircle cx='120' cy='22' r='4.5' fill='%23ff3b5c'/%3E%3C/svg%3E");
+}
+
+/* Keep main UI above the tree watermark */
+body > *,
+main,
+header,
+nav,
+section,
+.side,
+.wrap,
+.container {
+  position: relative;
+  z-index: 1;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head) !important;
+  color: #ffffff !important;
+  letter-spacing: -0.015em;
+}
+
+p, .muted, small {
+  color: var(--muted) !important;
+}
+
+a {
+  color: #ff6b86;
+}
+
+/* ── Glass Cards (.reg__card, .box) ── */
+.reg__card,
+.box {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  padding: clamp(20px, 3vw, 32px) !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.reg__card:hover,
+.box:hover {
+  border-color: rgba(255, 59, 92, 0.38) !important;
+}
+
+/* ── Role Tabs (.role__box) ── */
+.role__box {
+  background: rgba(255, 255, 255, 0.03) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  color: var(--ink) !important;
+  padding: 14px 16px !important;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
+}
+
+.role__box:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 59, 92, 0.45) !important;
+  background: rgba(255, 59, 92, 0.08) !important;
+}
+
+/* Active Role Tab Glow */
+.role__box.is-active,
+.role__box.active,
+.role__box[aria-selected="true"],
+.role__box[aria-checked="true"],
+.role__box[data-active="true"] {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.22), rgba(140, 12, 36, 0.18)) !important;
+  border: 1.5px solid #ff3b5c !important;
+  box-shadow: 0 0 22px rgba(255, 59, 92, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+/* ── Progress Steps (.reg__steps) ── */
+.reg__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 22px !important;
+}
+
+.reg__steps > *,
+.reg__steps li,
+.reg__steps .step {
+  color: var(--muted) !important;
+  font-weight: 500;
+  transition: color 0.25s ease, text-shadow 0.25s ease !important;
+}
+
+.reg__steps .is-active,
+.reg__steps .active,
+.reg__steps [aria-current="step"] {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  text-shadow: 0 0 14px rgba(255, 59, 92, 0.65);
+}
+
+.reg__steps .is-active span,
+.reg__steps .active span,
+.reg__steps [aria-current="step"] span,
+.reg__steps .is-active b,
+.reg__steps .active b {
+  background: linear-gradient(135deg, #ff3b5c, #c41236) !important;
+  color: #ffffff !important;
+  border-color: #ff3b5c !important;
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.6) !important;
+}
+
+/* ── Blood Bank Portal Top Bar (.banner) & Sidebar (.side) ── */
+.banner {
+  background: linear-gradient(135deg, rgba(28, 10, 20, 0.84), rgba(14, 7, 12, 0.88)) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(224, 72, 158, 0.34) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 16px 42px -12px rgba(0, 0, 0, 0.78), 0 0 28px rgba(224, 72, 158, 0.14) !important;
+  color: var(--ink) !important;
+}
+
+.side {
+  background: rgba(14, 7, 10, 0.82) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 59, 92, 0.2) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65) !important;
+}
+
+.side a,
+.side button {
+  color: #cbb5b8 !important;
+  border-radius: 12px !important;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.side a:hover,
+.side button:hover,
+.side a.is-active,
+.side a.active,
+.side button.is-active,
+.side button.active {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.24), rgba(224, 72, 158, 0.18)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.28) !important;
+}
+
+/* ── Role-Specific Banners (injected cleanly at top of each form) ── */
+#form-donor::before,
+#form-requestor::before,
+#form-blood_bank::before,
+#registerForm::before {
+  display: block;
+  white-space: pre-line;
+  padding: 16px 18px 16px 68px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  font-family: var(--font-head);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #ffffff;
+  background-repeat: no-repeat;
+  background-position: 16px center;
+  background-size: 38px 38px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Donor Banner — Crimson (#ff3b5c), drop with heart */
+#form-donor::before {
+  content: "One drop, one life\ABecome someone's lifeline";
+  border: 1px solid rgba(255, 59, 92, 0.42);
+  box-shadow: 0 0 24px rgba(255, 59, 92, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--donor-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4C14.2 12.2 8 18.4 8 25a12 12 0 0 0 24 0c0-6.6-6.2-12.8-12-21Z' fill='%23ff3b5c' fill-opacity='0.22' stroke='%23ff3b5c' stroke-width='2.2'/%3E%3Cpath d='M20 30.2s-5.2-3.1-5.2-6.7c0-1.9 1.5-3.2 3.1-3.2 1 0 1.7.5 2.1 1.2.4-.7 1.1-1.2 2.1-1.2 1.6 0 3.1 1.3 3.1 3.2 0 3.6-5.2 6.7-5.2 6.7Z' fill='%23ff3b5c'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(255, 59, 92, 0.2), rgba(255, 59, 92, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* Requestor Banner — Orange (#ff8a2a), heartbeat line */
+#form-requestor::before {
+  content: "Urgent help, close by\AFind blood for your patient";
+  border: 1px solid rgba(255, 138, 42, 0.44);
+  box-shadow: 0 0 24px rgba(255, 138, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--requestor-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%23ff8a2a' fill-opacity='0.16' stroke='%23ff8a2a' stroke-width='1.8'/%3E%3Cpath d='M6 21h6l3-8 4 15 4-11 2.5 4H34' stroke='%23ff8a2a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(255, 138, 42, 0.2), rgba(255, 138, 42, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* Blood Bank Banner — Magenta (#e0489e), blood bag */
+#form-blood_bank::before,
+#registerForm::before {
+  content: "Every unit counts\AStore, share and save lives";
+  border: 1px solid rgba(224, 72, 158, 0.44);
+  box-shadow: 0 0 24px rgba(224, 72, 158, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--bank-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='11' y='9' width='18' height='22' rx='4' fill='%23e0489e' fill-opacity='0.2' stroke='%23e0489e' stroke-width='2.2'/%3E%3Cpath d='M16 9V6h8v3M20 31v5M16 36h8' stroke='%23e0489e' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M20 15c-2.2 2.9-4 4.8-4 7a4 4 0 0 0 8 0c0-2.2-1.8-4.1-4-7Z' fill='%23e0489e'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(224, 72, 158, 0.2), rgba(224, 72, 158, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* ── Glass Inputs, Selects & Textareas ── */
+label {
+  color: #f0dfe1 !important;
+  font-weight: 500 !important;
+  font-size: 0.9rem !important;
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px !important;
+  background: var(--input-bg) !important;
+  border: 1px solid var(--input-border) !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.95rem !important;
+  outline: none !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(255, 255, 255, 0.38) !important;
+}
+
+select option {
+  background: #14080b;
+  color: #ffffff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  background: rgba(255, 255, 255, 0.075) !important;
+  border-color: #ff3b5c !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.24), 0 0 18px rgba(255, 59, 92, 0.22) !important;
+}
+
+/* Role-tinted focus rings */
+#form-requestor input:focus,
+#form-requestor select:focus,
+#form-requestor textarea:focus {
+  border-color: var(--requestor) !important;
+  box-shadow: 0 0 0 3px rgba(255, 138, 42, 0.24), 0 0 18px rgba(255, 138, 42, 0.2) !important;
+}
+
+#form-blood_bank input:focus,
+#form-blood_bank select:focus,
+#form-blood_bank textarea:focus,
+#registerForm input:focus,
+#registerForm select:focus,
+#registerForm textarea:focus {
+  border-color: var(--bank) !important;
+  box-shadow: 0 0 0 3px rgba(224, 72, 158, 0.24), 0 0 18px rgba(224, 72, 158, 0.2) !important;
+}
+
+/* Checkboxes */
+input[type="checkbox"] {
+  accent-color: #ff3b5c;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+#registerForm input[type="checkbox"],
+#form-blood_bank input[type="checkbox"] {
+  accent-color: var(--bank);
+}
+
+/* ── Pill Buttons (Gradient Main + Outlined Secondary) ── */
+button,
+.btn,
+input[type="submit"] {
+  border-radius: 999px !important;
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.015em;
+  transition: transform 0.18s ease, box-shadow 0.24s ease, filter 0.2s ease, background 0.2s ease, border-color 0.2s ease !important;
+  cursor: pointer;
+}
+
+/* Main gradient pill buttons */
+.btn,
+button[type="submit"],
+input[type="submit"],
+.btn--primary {
+  background: linear-gradient(135deg, #ff3b5c 0%, #c01032 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 130, 150, 0.38) !important;
+  box-shadow: 0 8px 26px rgba(255, 59, 92, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.btn:hover,
+button[type="submit"]:hover,
+input[type="submit"]:hover,
+.btn--primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow: 0 12px 32px rgba(255, 59, 92, 0.52), 0 0 20px rgba(255, 59, 92, 0.3) !important;
+}
+
+/* Role-tinted main submit buttons */
+#form-requestor button[type="submit"],
+#form-requestor .btn:not(.btn--ghost):not(.btn--outline) {
+  background: linear-gradient(135deg, #ff8a2a 0%, #c95206 100%) !important;
+  border-color: rgba(255, 185, 120, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(255, 138, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+#form-blood_bank button[type="submit"],
+#registerForm button[type="submit"] {
+  background: linear-gradient(135deg, #e0489e 0%, #981865 100%) !important;
+  border-color: rgba(245, 150, 205, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(224, 72, 158, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Outlined pill secondary buttons */
+.btn--ghost,
+.btn--outline,
+button[type="button"]:not(.btn--primary):not(.role__box) {
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: #ffdce3 !important;
+  border: 1px solid rgba(255, 59, 92, 0.45) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(8px);
+}
+
+.btn--ghost:hover,
+.btn--outline:hover,
+button[type="button"]:not(.btn--primary):not(.role__box):hover {
+  background: rgba(255, 59, 92, 0.16) !important;
+  border-color: #ff3b5c !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(255, 59, 92, 0.25) !important;
+  transform: translateY(-1px);
+}
+
+/* ── Custom Dark Scrollbar ── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070405;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff3b5c, #5c0b1d);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ff3b5c;
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  body::after {
+    width: 240px;
+    height: 240px;
+    right: -25px;
+    bottom: -20px;
+    opacity: 0.07;
+  }
+
+  .reg__card,
+  .box,
+  .banner,
+  .side {
+    border-radius: 16px !important;
+    padding: 18px !important;
+  }
+
+  #form-donor::before,
+  #form-requestor::before,
+  #form-blood_bank::before,
+  #registerForm::before {
+    font-size: 0.9rem;
+    padding: 14px 14px 14px 60px;
+    background-size: 32px 32px, cover;
+    background-position: 14px center, center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+  }
+}
+  
+/* Yggdrasil notification controller */
+.ygg-notif-root{position:relative;display:inline-flex;align-items:center;margin-right:8px;z-index:60}
+.ygg-notif-bell{position:relative;width:44px;height:44px;border:1px solid var(--line,#eadadb);border-radius:50%;background:var(--card,#fff);color:var(--ink,#231516);font-size:1.25rem;cursor:pointer}
+.ygg-notif-bell b{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#c62828;color:white;font:700 11px/19px system-ui}
+.ygg-notif-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(390px,calc(100vw - 24px));max-height:min(72vh,620px);overflow:hidden;background:var(--card,#fff);color:var(--ink,#231516);border:1px solid var(--line,#eadadb);border-radius:18px;box-shadow:0 18px 55px #0003}
+.ygg-notif-panel-head,.ygg-notif-actions,.ygg-notif-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#eadadb)}
+.ygg-notif-panel-head button{border:0;background:transparent;color:inherit;font-size:1.5rem;cursor:pointer}
+.ygg-notif-actions button,.ygg-notif-tabs button{border:1px solid var(--line,#eadadb);border-radius:999px;padding:7px 10px;background:transparent;color:inherit;font:600 .78rem system-ui;cursor:pointer}
+.ygg-notif-tabs{justify-content:flex-start;overflow-x:auto}
+.ygg-notif-tabs button[aria-pressed=true]{background:var(--red-700,#c62828);border-color:var(--red-700,#c62828);color:white}
+.ygg-notif-list{overflow:auto;max-height:calc(min(72vh,620px) - 150px)}
+.ygg-notif-item{padding:12px 15px;border-bottom:1px solid var(--line,#eadadb);cursor:pointer}
+.ygg-notif-item.is-unread{background:color-mix(in srgb,var(--red-50,#ffebee) 55%,transparent);border-left:3px solid var(--red-700,#c62828)}
+.ygg-notif-item strong{display:block;font-size:.9rem}.ygg-notif-item p{margin:3px 0;font-size:.85rem}.ygg-notif-item small,.ygg-notif-empty{color:var(--muted,#6e5e5f);font-size:.75rem}
+.ygg-notif-empty{padding:20px;text-align:center}
+.ygg-notif-toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100000;display:grid;gap:9px;pointer-events:none}
+.ygg-notif-toast{display:grid;gap:2px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line,#eadadb);border-radius:14px;background:var(--card,#fff);color:var(--ink,#231516);box-shadow:0 12px 35px #0003;opacity:0;transform:translateY(8px);transition:.2s}
+.ygg-notif-toast.is-visible{opacity:1;transform:none}.ygg-notif-toast span{font-size:.85rem;color:var(--muted,#6e5e5f)}
+@media(max-width:560px){.ygg-notif-panel{position:fixed;top:calc(64px + env(safe-area-inset-top));right:10px}.ygg-notif-actions{flex-wrap:wrap}.ygg-notif-actions button{flex:1}}
+
+</style>
 </head>
 <body>
   <!-- Background: same decorative layer as the landing page -->
@@ -317,6 +863,10 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
           <button class="btn btn--ghost btn--sm" type="button" data-goto="register">Register new</button>
           <button class="btn btn--ghost btn--sm" type="button" id="forgetBtn">Forget</button>
         </form>
+      </div>
+      <div class="banner needs-bank" style="margin-top:12px">
+        <div class="banner__info"><label class="switch"><input type="checkbox" role="switch" id="bankCooldown" checked disabled /> 90-day donation cooldown</label>
+          <p class="muted" id="cooldownNote">Load a blood bank to change this.</p></div>
       </div>
       <div data-alert="banner" hidden></div>
     </section>
@@ -452,28 +1002,48 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
         <section class="panel needs-bank" data-panel="camps" aria-labelledby="h-camps" hidden>
           <div class="section__head"><h2 id="h-camps">Host a blood donation camp</h2><p>Camps are broadcast to every donor within 25 km. Your bank must be enabled to host camps.</p></div>
           <p class="bank-empty gate">Load or register a blood bank first (see the banner at the top).</p>
-          <div class="work grid-2">
-            <div class="box">
-              <h3>New camp</h3>
+          <div class="work">
+            <div class="btn-row" style="margin:0 0 16px"><button class="btn" type="button" id="newCampBtn">Create donation camp</button></div>
+            <div id="campResult"></div>
+            <dialog class="sheet" id="campDialog" aria-labelledby="campDialogTitle">
+              <div class="sheet__head"><h3 id="campDialogTitle">New donation camp</h3><button class="btn btn--ghost btn--sm" type="button" data-close>Close</button></div>
               <div data-alert="camps" hidden></div>
               <form id="campForm">
                 <div class="form-grid">
                   <div class="field span-2"><label for="c-title">Title</label><input id="c-title" name="title" type="text" required minlength="3" maxlength="150" placeholder="World Blood Donor Day camp" /></div>
                   <div class="field span-2"><label for="c-desc">Description</label><textarea id="c-desc" name="description" maxlength="1000" placeholder="Optional"></textarea></div>
                   <div class="field span-2"><label for="c-venue">Venue</label><input id="c-venue" name="venue" type="text" required minlength="3" maxlength="200" placeholder="Town hall, main road" /></div>
-                  <div class="field"><label for="c-start">Start</label><input id="c-start" name="start_time" type="datetime-local" required /></div>
-                  <div class="field"><label for="c-end">End</label><input id="c-end" name="end_time" type="datetime-local" required /></div>
-                  <div class="field"><label for="c-cap">Capacity <span class="muted-inline">(optional)</span></label><input id="c-cap" name="capacity" type="number" min="1" step="1" placeholder="Unlimited" /></div>
-                  <div class="field"><label for="c-pts">Community service points</label><input id="c-pts" name="community_service_points" type="number" min="0" step="1" value="50" required /></div>
-                </div>
-                <button class="btn" type="submit"><span class="btn__label">Create camp</span><span class="btn__spinner" aria-hidden="true"></span></button>
+                  <div class="field span-2"><label for="c-date">Date</label><input id="c-date" name="date" type="date" required /></div>
+<div class="field"><label for="c-start">Start time</label><input id="c-start" name="startTime" type="time" required /></div>
+<div class="field"><label for="c-end">End time</label><input id="c-end" name="endTime" type="time" required /></div>
+<div class="field"><label for="c-lat">Latitude</label><input id="c-lat" name="lat" type="number" step="any" min="-90" max="90" required /></div>
+<div class="field"><label for="c-lng">Longitude</label><input id="c-lng" name="lng" type="number" step="any" min="-180" max="180" required /></div>
+<div class="span-2"><div class="field"><button class="btn btn--ghost btn--sm" type="button" id="campGeo">Use current location</button> <span class="muted-inline" id="campGeoNote" role="status">Or tap the map to set the spot.</span></div><div id="pickMap"></div></div>
+<div class="field span-2"><label for="c-cap">Target units (capacity)</label><input id="c-cap" name="capacity" type="number" min="1" step="1" value="50" required /></div>
+<label class="switch span-2" style="margin-bottom:16px"><input type="checkbox" role="switch" name="cooldownEnforced" checked /> Enforce 90-day cooldown at this camp</label>
+</div>
+<button class="btn" type="submit"><span class="btn__label">Create camp</span><span class="btn__spinner" aria-hidden="true"></span></button>
               </form>
-              <div id="campResult"></div>
-            </div>
+            </dialog>
             <div class="box">
               <h3>Recent camps <span class="count" id="campCount">0</span></h3>
-              <p class="muted">Camps you created in this browser. Use one to check donors in.</p>
+              <p class="muted">Open a camp to manage its roster and announcements.</p>
               <ul class="list" id="campList"></ul>
+            </div>
+            <div class="box" id="roster" hidden style="margin-top:20px">
+              <div class="sheet__head"><h3 id="rosterTitle"></h3><button class="btn btn--sm" type="button" id="chatBtn">Announcements and speakers</button></div>
+              <label class="switch"><input type="checkbox" role="switch" id="campCooldown" /> 90-day cooldown for this camp</label>
+              <div class="tabs" role="tablist"><button class="btn btn--sm" type="button" role="tab" data-rtab="donors" aria-selected="true">Donors</button><button class="btn btn--sm" type="button" role="tab" data-rtab="volunteers" aria-selected="false">Volunteers</button></div>
+              <div data-alert="roster" hidden></div>
+              <form id="rosterForm" class="inline-form">
+                <div class="field grow"><label for="rId">Donor ID or registration ID</label><input id="rId" type="text" autocomplete="off" spellcheck="false" /></div>
+                <div class="field grow" id="bagField"><label for="rBag">Blood bag ID</label><input id="rBag" type="text" autocomplete="off" placeholder="BAG-2026-0001" /></div>
+                <button class="btn btn--ghost" type="button" id="rScan">Scan QR</button>
+                <button class="btn" type="submit" value="donate" data-for="donors">Mark attended</button>
+                <button class="btn" type="submit" value="in" data-for="volunteers" hidden>Scan 1: check in</button>
+                <button class="btn" type="submit" value="out" data-for="volunteers" hidden>Scan 2: check out</button>
+              </form>
+              <ul class="list" id="rosterList"></ul>
             </div>
           </div>
         </section>
@@ -489,8 +1059,8 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
               <form id="scanForm">
                 <div class="form-grid">
                   <div class="field span-2"><label for="s-donor">Donor ID</label><input id="s-donor" name="donor_id" type="text" required autocomplete="off" spellcheck="false" placeholder="donor_id from the donor's QR" /></div>
-                  <div class="field"><label for="s-type">Target type</label><select id="s-type" name="target_type"><option value="camp">Camp</option><option value="quest">Emergency quest</option></select></div>
-                  <div class="field"><label for="s-target" id="s-target-label">Camp ID</label><input id="s-target" name="target_id" type="text" list="targetIds" required autocomplete="off" spellcheck="false" /><datalist id="targetIds"></datalist></div>
+                  <div class="field"><label for="s-type">Target type</label><select id="s-type" name="target_type"><option value="quest">Emergency quest</option></select></div>
+                  <div class="field"><label for="s-target" id="s-target-label">Quest ID</label><input id="s-target" name="target_id" type="text" list="targetIds" required autocomplete="off" spellcheck="false" /><datalist id="targetIds"></datalist></div>
                   <div class="field span-2"><label for="s-bag">Blood bag ID <span class="muted-inline">(blank for Scan 1, required for Scan 2)</span></label><input id="s-bag" name="blood_bag_id" type="text" pattern="[A-Za-z0-9_\-]{3,64}" autocomplete="off" placeholder="e.g. BAG-2026-0001" /></div>
                 </div>
                 <button class="btn" type="submit"><span class="btn__label">Submit scan</span><span class="btn__spinner" aria-hidden="true"></span></button>
@@ -555,9 +1125,24 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
   </button>
 
+  <dialog class="sheet drawer" id="chatDrawer" aria-labelledby="chatTitle">
+    <div class="sheet__head"><h3 id="chatTitle">Camp announcements</h3><button class="btn btn--ghost btn--sm" type="button" data-close>Close</button></div>
+    <div data-alert="drawer" hidden></div>
+    <ul class="list chat" id="chatList"></ul>
+    <form id="chatForm"><div class="field"><label for="chatText">Announcement</label><input id="chatText" type="text" maxlength="500" /></div><button class="btn btn--sm" type="submit">Post announcement</button></form>
+    <h4>Speakers</h4><p class="muted">Ticked volunteers can post in this camp’s chat.</p><ul class="list" id="speakerList"></ul>
+  </dialog>
+  <dialog class="sheet" id="qrDialog" aria-labelledby="qrTitle">
+    <div class="sheet__head"><h3 id="qrTitle">Scan QR code</h3><button class="btn btn--ghost btn--sm" type="button" data-close>Close</button></div>
+    <div data-alert="qr" hidden></div>
+    <div id="qrView"></div>
+    <label for="qrFile">No camera? Choose a photo of the QR code</label><input id="qrFile" type="file" accept="image/*" />
+  </dialog>
+
   <footer class="foot">© <span id="year"></span> Yggdrasil · Blood bank portal</footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <script>
 (() => {
   const root = document.documentElement;
@@ -646,10 +1231,10 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
   </script>
   <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, addDoc, query, where, limit,
-  arrayUnion, increment, runTransaction, writeBatch, serverTimestamp, documentId,
+  arrayUnion, increment, runTransaction, writeBatch, serverTimestamp, documentId, updateDoc, onSnapshot, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./js/firebase-config.js";
 
@@ -717,6 +1302,203 @@ const configured = !firebaseConfig.apiKey.startsWith("YOUR_");
 const app = configured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
+
+/* ================= YGGDRASIL NOTIFICATION CONTROLLER =================
+   Shared verbatim by donor, blood-bank and requestor portals.
+   Firestore notification schema:
+   { recipientUid?, roleTarget?, title, body, category, type, data?,
+     isRead:false, createdAt:serverTimestamp(), actorUid? }
+*/
+const YGG_NOTIFICATION_ROLE = "blood_bank";
+const YGG_NOTIFICATION_CATEGORIES = ["all", "camps", "quests", "requests"];
+const yggNotifState = { uid: null, role: YGG_NOTIFICATION_ROLE, items: new Map(), unsubs: [], initialised: false, activeTab: "all", seen: new Set(), readySources: new Set() };
+
+function yggNotifToast(title, body) {
+  let host = document.getElementById("ygg-notif-toasts");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "ygg-notif-toasts";
+    host.className = "ygg-notif-toasts";
+    host.setAttribute("aria-live", "polite");
+    document.body.appendChild(host);
+  }
+  const el = document.createElement("div");
+  el.className = "ygg-notif-toast";
+  const strong = document.createElement("strong");
+  strong.textContent = title || "Yggdrasil update";
+  const msg = document.createElement("span");
+  msg.textContent = body || "";
+  el.append(strong, msg); host.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("is-visible"));
+  setTimeout(() => { el.classList.remove("is-visible"); setTimeout(() => el.remove(), 250); }, 5200);
+}
+
+function yggNotifRender() {
+  const host = document.getElementById("ygg-notif-list");
+  const badge = document.getElementById("ygg-notif-count");
+  if (!host || !badge) return;
+  const all = [...yggNotifState.items.values()].sort((a,b) => {
+    const da = a.createdAt?.toDate?.() || new Date(a.createdAt || 0);
+    const dbb = b.createdAt?.toDate?.() || new Date(b.createdAt || 0);
+    return dbb - da;
+  });
+  const unread = all.filter(n => !n.isRead && !n.readAt).length;
+  badge.textContent = unread > 99 ? "99+" : String(unread);
+  badge.hidden = unread === 0;
+  const visible = all.filter(n => yggNotifState.activeTab === "all" || (n.category || "requests") === yggNotifState.activeTab);
+  host.replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement("p"); empty.className = "ygg-notif-empty"; empty.textContent = "You're all caught up."; host.appendChild(empty); return;
+  }
+  for (const n of visible) {
+    const item = document.createElement("article"); item.className = "ygg-notif-item" + ((!n.isRead && !n.readAt) ? " is-unread" : "");
+    const heading = document.createElement("strong"); heading.textContent = n.title || "Yggdrasil update";
+    const body = document.createElement("p"); body.textContent = n.body || "";
+    const meta = document.createElement("small"); meta.textContent = (n.category || "updates") + (n.createdAt?.toDate ? " · " + n.createdAt.toDate().toLocaleString() : "");
+    item.append(heading, body, meta);
+    item.addEventListener("click", async () => {
+      if (n.isRead || n.readAt) return;
+      try { await updateDoc(doc(db, "notifications", n.id), { isRead: true, readAt: serverTimestamp() }); }
+      catch (e) { console.warn("Could not mark notification read", e); }
+    });
+    host.appendChild(item);
+  }
+}
+
+function yggNotifMount() {
+  if (document.getElementById("ygg-notif-root")) return;
+  const root = document.createElement("div");
+  root.id = "ygg-notif-root"; root.className = "ygg-notif-root";
+  root.innerHTML = `
+    <button type="button" class="ygg-notif-bell" id="ygg-notif-bell" aria-label="Open notifications" aria-expanded="false">
+      <span aria-hidden="true">♧</span><b id="ygg-notif-count" hidden>0</b>
+    </button>
+    <section class="ygg-notif-panel" id="ygg-notif-panel" hidden aria-label="Notifications">
+      <header class="ygg-notif-panel-head"><strong>Notifications</strong><button type="button" id="ygg-notif-close" aria-label="Close">×</button></header>
+      <div class="ygg-notif-actions"><button type="button" id="ygg-notif-enable">Enable Mobile Alerts</button><button type="button" id="ygg-notif-readall">Mark All Read</button></div>
+      <nav class="ygg-notif-tabs" aria-label="Filter notifications">
+        <button type="button" data-ygg-tab="all" aria-pressed="true">All</button>
+        <button type="button" data-ygg-tab="camps" aria-pressed="false">Camps</button>
+        <button type="button" data-ygg-tab="quests" aria-pressed="false">Quests</button>
+        <button type="button" data-ygg-tab="requests" aria-pressed="false">Requests</button>
+      </nav><div id="ygg-notif-list" class="ygg-notif-list"></div>
+    </section>`;
+  const navRight = document.querySelector("header .nav__right") || document.querySelector("header");
+  navRight?.prepend(root);
+  document.getElementById("ygg-notif-bell").addEventListener("click", () => {
+    const panel = document.getElementById("ygg-notif-panel"); panel.hidden = !panel.hidden;
+    document.getElementById("ygg-notif-bell").setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  document.getElementById("ygg-notif-close").addEventListener("click", () => { document.getElementById("ygg-notif-panel").hidden = true; });
+  document.getElementById("ygg-notif-readall").addEventListener("click", yggNotifMarkAllRead);
+  document.getElementById("ygg-notif-enable").addEventListener("click", yggEnableMobileAlerts);
+  root.querySelectorAll("[data-ygg-tab]").forEach(btn => btn.addEventListener("click", () => {
+    yggNotifState.activeTab = btn.dataset.yggTab;
+    root.querySelectorAll("[data-ygg-tab]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    yggNotifRender();
+  }));
+}
+
+async function yggNotifMarkAllRead() {
+  const pending = [...yggNotifState.items.values()].filter(n => !n.isRead && !n.readAt);
+  // Chunk writes to stay below Firestore's 500-write batch limit.
+  for (let i = 0; i < pending.length; i += 400) {
+    await Promise.all(pending.slice(i, i + 400).map(n =>
+      updateDoc(doc(db, "notifications", n.id), { isRead: true, readAt: serverTimestamp() })
+    ));
+  }
+}
+
+function yggNotifStop() {
+  yggNotifState.unsubs.forEach(fn => fn()); yggNotifState.unsubs = [];
+  yggNotifState.items.clear(); yggNotifState.seen.clear(); yggNotifState.readySources.clear(); yggNotifState.initialised = false;
+  yggNotifRender();
+}
+
+function yggNotifStart(user) {
+  yggNotifStop();
+  if (!db || !user?.uid) return;
+  yggNotifState.uid = user.uid; yggNotifState.initialised = true;
+  const merge = (snapshot, source) => {
+    const incoming = new Map(snapshot.docs.map(s => [s.id, { id: s.id, ...s.data() }]));
+    if (source === "uid") {
+      for (const [id, n] of yggNotifState.items) if (n.recipientUid === user.uid) yggNotifState.items.delete(id);
+    } else {
+      for (const [id, n] of yggNotifState.items) if (n.roleTarget === YGG_NOTIFICATION_ROLE) yggNotifState.items.delete(id);
+    }
+    const isFirstSnapshot = !yggNotifState.readySources.has(source);
+    yggNotifState.readySources.add(source);
+    for (const [id, n] of incoming) {
+      const fresh = !yggNotifState.seen.has(id);
+      yggNotifState.items.set(id, n);
+      if (!isFirstSnapshot && fresh && !n.isRead && !n.readAt) {
+        yggNotifToast(n.title, n.body);
+        if (document.visibilityState === "visible" && "Notification" in window && Notification.permission === "granted") {
+          try { new Notification(n.title || "Yggdrasil update", { body: n.body || "", tag: id, data: n.data || {} }); } catch {}
+        }
+      }
+      yggNotifState.seen.add(id);
+    }
+    yggNotifRender();
+  };
+  yggNotifState.unsubs.push(onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", user.uid)), s => merge(s, "uid"), e => console.warn("Recipient notifications:", e)));
+  yggNotifState.unsubs.push(onSnapshot(query(collection(db, "notifications"), where("roleTarget", "==", YGG_NOTIFICATION_ROLE)), s => merge(s, "role"), e => console.warn("Role notifications:", e)));
+}
+
+async function yggEnableMobileAlerts() {
+  if (!("Notification" in window)) { yggNotifToast("Alerts unavailable", "This browser does not support system notifications. In-app alerts remain enabled."); return; }
+  if (!window.isSecureContext) { yggNotifToast("HTTPS required", "Browser notifications require HTTPS or localhost."); return; }
+  try {
+    const permission = await Notification.requestPermission();
+    yggNotifToast(permission === "granted" ? "Mobile alerts enabled" : "Alerts not enabled",
+      permission === "granted" ? "System notifications are permitted on this device." : "You can enable notifications in browser settings.");
+  } catch { yggNotifToast("Alerts unavailable", "Use the in-app notification panel instead."); }
+}
+
+/* Event emitter API. Supply recipientUids for individual delivery or roleTarget
+   for role-wide delivery. Calls should be awaited by the business action. */
+async function emitYggNotification({ recipientUids = [], roleTarget = null, title, body, category = "requests", type = "update", data = {} }) {
+  if (!db) return [];
+  const targets = [...new Set(recipientUids.filter(Boolean))];
+  const writes = targets.map(recipientUid => addDoc(collection(db, "notifications"), {
+    recipientUid, title, body, category, type, data, isRead: false, createdAt: serverTimestamp(),
+    actorUid: auth?.currentUser?.uid || null
+  }));
+  if (roleTarget) writes.push(addDoc(collection(db, "notifications"), {
+    roleTarget, title, body, category, type, data, isRead: false, createdAt: serverTimestamp(),
+    actorUid: auth?.currentUser?.uid || null
+  }));
+  return Promise.all(writes);
+}
+const yggNotificationEvents = {
+  campCreated: (targets, campTitle) => emitYggNotification({ recipientUids: targets, title: "New donation camp", body: campTitle || "A new camp is available near you.", category: "camps", type: "camp_created" }),
+  volunteerApproved: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Volunteer application approved", body: campTitle || "Your camp volunteer application was approved.", category: "camps", type: "volunteer_approved" }),
+  volunteerRejected: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Volunteer application update", body: campTitle || "Your camp volunteer application was not approved.", category: "camps", type: "volunteer_rejected" }),
+  announcementPosted: (targets, message, campTitle) => emitYggNotification({ recipientUids: targets, title: campTitle || "Camp announcement", body: message, category: "camps", type: "announcement_posted" }),
+  attendance: (uid, action, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Camp attendance updated", body: `${campTitle || "Camp"}: ${action}.`, category: "camps", type: `camp_${action}` }),
+  donorCheckIn: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Donor checked in", body: `${campTitle || "Camp"}: your attendance has been recorded.`, category: "camps", type: "donor_check_in" }),
+  donorCheckOut: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Donation recorded", body: `${campTitle || "Camp"}: your donation has been checked out.`, category: "camps", type: "donor_check_out" }),
+  volunteerCheckIn: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Volunteer checked in", body: `${campTitle || "Camp"}: your shift has started.`, category: "camps", type: "volunteer_check_in" }),
+  volunteerCheckOut: (uid, campTitle, hours) => emitYggNotification({ recipientUids: [uid], title: "Volunteer shift completed", body: `${campTitle || "Camp"}: ${Number(hours || 0).toFixed(2)} volunteer hours recorded.`, category: "camps", type: "volunteer_check_out" }),
+  cooldownBlocked: (uid, details) => emitYggNotification({ recipientUids: [uid], title: "Donation cooldown applies", body: details || "You are not yet eligible to donate again.", category: "quests", type: "cooldown_blocked" }),
+  questUpdated: (targets, message, questId) => emitYggNotification({ recipientUids: targets, title: "Emergency quest update", body: message, category: "quests", type: "quest_updated", data: { questId } }),
+  hospitalRequestChanged: (uid, status, requestId) => emitYggNotification({ recipientUids: [uid], title: "Hospital request status changed", body: `Your request status is now ${status}.`, category: "requests", type: "hospital_request_status", data: { requestId, status } })
+};
+window.yggNotify = { emit: emitYggNotification, events: yggNotificationEvents, toast: yggNotifToast, markAllRead: yggNotifMarkAllRead };
+
+/* FCM background-delivery hook (configure VAPID key and messaging SW before use):
+import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+const messaging = getMessaging(app);
+const registration = await navigator.serviceWorker.register("/sw.js");
+const fcmToken = await getToken(messaging, { vapidKey: "YOUR_PUBLIC_VAPID_KEY", serviceWorkerRegistration: registration });
+await updateDoc(doc(db, "users", auth.currentUser.uid), { fcmToken });
+onMessage(messaging, payload => yggNotifToast(payload.notification?.title, payload.notification?.body));
+*/
+// sw.js must import firebase-messaging-sw.js compat SDK, initialize the same project,
+// set onBackgroundMessage(), and call self.registration.showNotification(...).
+yggNotifMount();
+if (auth) onAuthStateChanged(auth, user => yggNotifStart(user));
+
 
 class ApiError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
@@ -879,6 +1661,7 @@ async function loadBank(id) {
     store.set(localKey(), JSON.stringify(d));
   }
   setBadge();
+  setBankSwitch(bank.demoCooldownEnforced !== false);
   renderPrivateList(); renderCampList(); fillQuestList(); fillTargetList(); renderDashboard();
 }
 
@@ -888,6 +1671,8 @@ function resetViews() {
   $("#trackId").value = "";
   state.quest = null;
   stopAuto();
+  closeRoster();
+  setBankSwitch(null);
 }
 
 const state = { quest: null, scans: [] };
@@ -1302,17 +2087,30 @@ bindForm("#feedbackForm", "feedback", async (f, id) => {
 });
 
 /* ───────────── 5. Camps (Firestore) ───────────── */
-function renderCampList() {
-  const camps = bankId() ? local().camps : [];
-  $("#campCount").textContent = camps.length;
-  $("#campList").innerHTML = camps.length
-    ? camps.map((c) => `<li class="item"><div><strong>${esc(c.title)}</strong><span class="muted">${fmt(c.start_time)}</span><code>${esc(c.id)}</code></div>
-        <button class="btn btn--ghost btn--sm" type="button" data-scan-type="camp" data-scan-target="${esc(c.id)}">Check in</button></li>`).join("")
-    : '<li class="bank-empty">No camps created yet.</li>';
+async function renderCampList() {
+  const id = bankId(), list = $("#campList");
+  const draw = (camps) => {
+    $("#campCount").textContent = camps.length;
+    list.innerHTML = camps.length
+      ? camps.map((c) => `<li class="item"><div><strong>${esc(c.title)}</strong><span class="muted">${fmt(c.start_time)}</span><code>${esc(c.id)}</code></div>
+        <button class="btn btn--ghost btn--sm" type="button" data-camp="${esc(c.id)}">Open roster</button></li>`).join("")
+      : '<li class="bank-empty">No camps yet. Create one to start a roster.</li>';
+  };
+  if (!id || !db) return draw([]);
+  draw(local().camps);
+  try {
+    const snap = await getDocs(query(collection(db, "camps"), where("blood_bank_id", "==", id)));
+    const camps = snap.docs.map((s) => ({ id: s.id, title: s.data().title, start_time: s.data().start_time }))
+      .sort((a, b) => (toDate(b.start_time) || 0) - (toDate(a.start_time) || 0));
+    if (id !== bankId()) return;
+    store.set(localKey(), JSON.stringify({ ...local(), camps }));
+    draw(camps);
+  } catch (err) { showAlert("banner", `Couldn't load camps: ${err.message}`); }
 }
 
 bindForm("#campForm", "camps", async (f, id) => {
-  const start = new Date(val(f, "start_time")), end = new Date(val(f, "end_time"));
+  const date = val(f, "date");
+  const start = new Date(`${date}T${val(f, "startTime")}`), end = new Date(`${date}T${val(f, "endTime")}`);
   if (isNaN(start) || isNaN(end)) throw new Error("Choose both a start and an end time.");
   if (end <= start) throw new Error("End time must be after the start time.");
   if (end <= new Date()) throw new Error("Camp end_time must be in the future.");
@@ -1321,7 +2119,8 @@ bindForm("#campForm", "camps", async (f, id) => {
   if (!bank.hosts_camps) throw new ApiError("This blood bank is not enabled to host camps", 403);
 
   const cap = numOrUndef(f, "capacity");
-  const pts = Number(val(f, "community_service_points"));
+  const lat = Number(val(f, "lat")), lng = Number(val(f, "lng"));
+  if (val(f, "lat") === "" || val(f, "lng") === "" || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("Set the camp location on the map or enter valid coordinates.");
   const campData = {
     blood_bank_id: id,
     title: val(f, "title"),
@@ -1330,9 +2129,17 @@ bindForm("#campForm", "camps", async (f, id) => {
     start_time: start.toISOString(),
     end_time: end.toISOString(),
     capacity: cap ?? null,
-    community_service_points: Number.isFinite(pts) ? pts : 50,
-    lat: bank.lat,
-    lng: bank.lng,
+    community_service_points: 100,
+    date,
+    startTime: val(f, "startTime"),
+    endTime: val(f, "endTime"),
+    address: val(f, "venue"),
+    targetUnits: cap ?? null,
+    cooldownEnforced: f.elements.cooldownEnforced.checked,
+    cooldownOverride: f.elements.cooldownEnforced.checked !== $("#bankCooldown").checked,
+    speakerIds: [],
+    lat,
+    lng,
     region: bank.region,
     qr_token: randomToken(16),
     registrations: [],
@@ -1362,12 +2169,12 @@ bindForm("#campForm", "camps", async (f, id) => {
       ["Camp ID", `<code>${esc(c.id)}</code>${copyBtn(c.id)}`],
       ["QR token", c.qr_token ? `<code>${esc(c.qr_token)}</code>${copyBtn(c.qr_token)}` : ""],
       ["Venue", esc(c.venue)], ["Starts", fmt(c.start_time)], ["Ends", fmt(c.end_time)],
-      ["Capacity", c.capacity ?? "Unlimited"], ["Points", esc(c.community_service_points)],
+      ["Capacity", c.capacity ?? "Unlimited"], ["Base donor points", "100"],
     ])}
-    <div class="btn-row"><button class="btn btn--sm" type="button" data-scan-type="camp" data-scan-target="${esc(c.id)}">Open check-in</button></div></div>`;
+    <div class="btn-row"><button class="btn btn--sm" type="button" data-camp="${esc(c.id)}">Open roster</button></div></div>`;
   f.reset();
-  f.elements.community_service_points.value = 50;
-  showAlert("camps", `Camp created and broadcast to ${notified} nearby donor(s).`, "ok");
+  $("#campDialog").close();
+  showAlert("banner", `Camp created and broadcast to ${notified} nearby donor(s).`, "ok");
 });
 
 /* ───────────── 6. Dual-QR scanner (Firestore transaction) ───────────── */
@@ -1472,7 +2279,7 @@ bindForm("#scanForm", "scanner", async (f, id) => {
       records[idx] = record;
 
       txn.update(targetRef, { [recordsField]: records });
-      txn.update(donorRef, { total_points: increment(points) });
+      txn.update(donorRef, { total_points: increment(points), lastDonationDate: Timestamp.now() });
       txn.set(bagRef, {
         blood_bag_id: body.blood_bag_id,
         donor_id: body.donor_id,
@@ -1741,6 +2548,415 @@ async function renderDashboard() {
   }
 }
 
+/* ───────────── 9. Camp roster, cooldown, announcements, QR ───────────── */
+const RARE_GROUPS = ["O-", "A-", "B-", "AB-"];
+const COOLDOWN_DAYS = 90;
+const roster = { id: "", camp: null, vols: [], donors: new Map(), msgs: [], tab: "donors", subs: [], chatSub: null };
+
+const daysSince = (d) => { const t = toDate(d?.lastDonationDate ?? d?.last_donation_date); return t ? Math.floor((Date.now() - t) / 864e5) : null; };
+const inCooldown = (d) => { const n = daysSince(d); return n !== null && n < COOLDOWN_DAYS; };
+const regIds = (r) => [r.donor_id, r.donorId, r.registration_id, r.registrationId, r.id].filter(Boolean);
+const campRef = (id = roster.id) => doc(db, "camps", id);
+
+function setBankSwitch(on) {
+  const sw = $("#bankCooldown");
+  sw.disabled = on === null;
+  sw.checked = on !== false;
+  $("#cooldownNote").textContent = on === null ? "Load a blood bank to change this."
+    : on ? "On: donors who gave blood in the last 90 days are blocked."
+      : "Off for demo testing: recent donors are allowed, with a warning.";
+}
+
+$("#bankCooldown").addEventListener("change", async (e) => {
+  const sw = e.target, on = sw.checked;
+  sw.disabled = true;
+  try {
+    const id = requireBank();
+    const snap = await getDocs(query(collection(db, "camps"), where("blood_bank_id", "==", id)));
+    const targets = snap.docs.filter((s) => !s.data().cooldownOverride);
+    for (let i = 0; i === 0 || i < targets.length; i += BATCH_LIMIT) {
+      const batch = writeBatch(db);
+      if (i === 0) batch.update(doc(db, "blood_banks", id), { demoCooldownEnforced: on });
+      targets.slice(i, i + BATCH_LIMIT).forEach((s) => batch.update(s.ref, { cooldownEnforced: on }));
+      await batch.commit();
+    }
+    setBankSwitch(on);
+  } catch (err) { setBankSwitch(!on); showAlert("banner", `Cooldown not changed: ${err.message}`); }
+});
+
+$("#campCooldown").addEventListener("change", async (e) => {
+  const on = e.target.checked;
+  try { await updateDoc(campRef(), { cooldownEnforced: on, cooldownOverride: on !== $("#bankCooldown").checked }); }
+  catch (err) { e.target.checked = !on; showAlert("roster", `Cooldown not changed: ${err.message}`); }
+});
+
+function closeRoster() {
+  roster.subs.forEach((u) => u()); roster.subs = [];
+  roster.chatSub?.(); roster.chatSub = null;
+  roster.id = ""; roster.camp = null; roster.vols = []; roster.donors = new Map();
+  $("#roster").hidden = true;
+  if ($("#chatDrawer").open) $("#chatDrawer").close();
+  $("#chatList").innerHTML = "";
+}
+
+function openRoster(id) {
+  closeRoster();
+  roster.id = id;
+  $("#roster").hidden = false;
+  $("#rosterTitle").textContent = "Loading camp…";
+  $("#rosterList").innerHTML = "";
+  showAlert("roster", "");
+  const fail = (err) => showAlert("roster", `Live updates stopped: ${err.message}. Reopen the camp to retry.`);
+  roster.subs = [
+    onSnapshot(campRef(id), (s) => {
+      if (!s.exists() || s.data().blood_bank_id !== bankId()) { closeRoster(); showAlert("banner", "That camp no longer exists for this bank."); return; }
+      roster.camp = s.data(); refreshRoster();
+    }, fail),
+    onSnapshot(collection(db, "camps", id, "volunteers"), (s) => {
+      roster.vols = s.docs.map((d) => ({ ...d.data(), id: d.id, donorId: d.data().donorId || d.data().donor_id || d.id }));
+      refreshRoster();
+    }, fail),
+  ];
+  $("#roster").scrollIntoView({ block: "start" });
+}
+
+async function refreshRoster() {
+  const id = roster.id;
+  if (!roster.camp) return;
+  try {
+    const ids = [...(roster.camp.registrations || []).map((r) => r.donor_id || r.donorId), ...roster.vols.map((v) => v.donorId)];
+    const missing = [...new Set(ids.filter((x) => x && !roster.donors.has(x)))];
+    (await fetchByIds("donors", missing)).forEach((v, k) => roster.donors.set(k, v));
+  } catch (err) { showAlert("roster", `Couldn't load donor profiles: ${err.message}`); }
+  if (id === roster.id) { renderRoster(); renderSpeakers(); }
+}
+
+const chip = (tone, text) => `<span class="chip chip--${tone}">${esc(text)}</span>`;
+const btn = (act, id, text, ghost) => `<button class="btn btn--sm${ghost ? " btn--ghost" : ""}" type="button" data-act2="${act}" data-id="${esc(id)}">${text}</button>`;
+
+function renderRoster() {
+  const c = roster.camp, donorsTab = roster.tab === "donors";
+  $("#rosterTitle").textContent = c.title;
+  $("#campCooldown").checked = c.cooldownEnforced !== false;
+  const rows = donorsTab
+    ? (c.registrations || []).map((r) => {
+      const id = r.donor_id || r.donorId, d = roster.donors.get(id) || {};
+      const done = r.attended || r.state === "completed";
+      return `<li class="item"><div><strong>${esc(d.name || r.donor_name || id)}</strong><span class="muted">${esc(d.blood_group || "")} <code>${esc(id)}</code></span>${r.blood_bag_id ? `<span class="muted">Bag ${esc(r.blood_bag_id)}, ${esc(r.points_awarded)} points</span>` : ""}</div>
+        <div class="item__side">${!done && inCooldown(d) ? chip(c.cooldownEnforced !== false ? "err" : "warn", `Donated ${daysSince(d)} days ago`) : ""}${done ? chip("ok", "Attended") : btn("pick", id, "Enter bag ID", true)}</div></li>`;
+    })
+    : roster.vols.map((v) => {
+      const d = roster.donors.get(v.donorId) || {};
+      const status = v.status || "pending";
+      let side = chip("err", "Rejected");
+      if (status === "pending") side = btn("accepted", v.id, "Accept") + btn("rejected", v.id, "Reject", true);
+      else if (v.attended) side = chip("ok", `${v.hoursLogged} h, ${v.pointsAwarded} points`);
+      else if (status === "accepted") side = v.checkedInAt ? chip("warn", "Checked in") + btn("out", v.id, "Scan 2: check out") : btn("in", v.id, "Scan 1: check in");
+      return `<li class="item"><div><strong>${esc(d.name || v.name || v.donorId)}</strong><span class="muted"><code>${esc(v.donorId)}</code></span></div><div class="item__side">${side}</div></li>`;
+    });
+  $("#rosterList").innerHTML = rows.join("") || `<li class="bank-empty">${donorsTab ? "No donors have registered yet." : "No volunteer requests yet."}</li>`;
+}
+
+async function markAttended(input, bag) {
+  const bankNow = requireBank(), ref = campRef();
+  const found = (roster.camp.registrations || []).find((r) => regIds(r).includes(input));
+  if (!found) throw new Error("No registration matches that ID at this camp.");
+  const donorId = found.donor_id || found.donorId;
+  if (!BAG_ID_RE.test(bag)) throw new Error("Enter a blood bag ID of 3 to 64 letters, numbers, _ or -.");
+  const donorRef = doc(db, "donors", donorId), bagRef = doc(db, "blood_bags", bag);
+  return runTransaction(db, async (txn) => {
+    const [cs, ds, bs] = [await txn.get(ref), await txn.get(donorRef), await txn.get(bagRef)];
+    if (!cs.exists() || cs.data().blood_bank_id !== bankNow) throw new Error("Camp not found for this blood bank.");
+    if (!ds.exists()) throw new Error("Donor profile not found.");
+    if (bs.exists()) throw new Error("That blood bag ID is already recorded. Use a new one.");
+    const records = [...(cs.data().registrations || [])];
+    const i = records.findIndex((r) => (r.donor_id || r.donorId) === donorId);
+    if (i < 0) throw new Error("This registration was removed.");
+    if (records[i].attended || records[i].state === "completed") throw new Error("This donor is already marked attended.");
+    const donor = ds.data(), recent = inCooldown(donor);
+    if (recent && cs.data().cooldownEnforced !== false) throw new Error(`Blocked: donated ${daysSince(donor)} days ago. The 90-day cooldown is on for this camp.`);
+    const shiny = donor.is_rare_shiny ?? RARE_GROUPS.includes(donor.blood_group);
+    const points = 100 * (shiny ? RARE_POINTS_MULTIPLIER : 1);
+    const now = new Date().toISOString();
+    records[i] = { ...records[i], state: "completed", attended: true, checked_in_at: records[i].checked_in_at || now, completed_at: now, blood_bag_id: bag, points_awarded: points };
+    txn.update(ref, { registrations: records });
+    txn.update(donorRef, { total_points: increment(points), lastDonationDate: Timestamp.now() });
+    txn.set(bagRef, { blood_bag_id: bag, donor_id: donorId, donor_blood_group: donor.blood_group || null, blood_bank_id: bankNow, target_type: "camp", target_id: ref.id, collected_at: now });
+    return { donorId, text: `Attended. ${points} points awarded${shiny ? " (5× Shiny)" : ""}.${recent ? " Warning: within 90 days, allowed because the cooldown is off." : ""}` };
+  });
+}
+
+async function volunteerScan(input, step) {
+  const v = roster.vols.find((x) => [x.id, x.donorId, x.registrationId].includes(input));
+  if (!v) throw new Error("No volunteer matches that ID at this camp.");
+  const ref = doc(db, "camps", roster.id, "volunteers", v.id), donorRef = doc(db, "donors", v.donorId);
+  const text = await runTransaction(db, async (txn) => {
+    const [vs, ds] = [await txn.get(ref), await txn.get(donorRef)];
+    const cur = vs.data();
+    if (cur?.status !== "accepted") throw new Error("Only accepted volunteers can check in or out.");
+    if (cur.attended) throw new Error("This volunteer has already checked out.");
+    if (step === "in") {
+      if (cur.checkedInAt) throw new Error("Already checked in. Use Scan 2 to check out.");
+      txn.update(ref, { checkedInAt: Timestamp.now() });
+      return "Scan 1 done: volunteer checked in.";
+    }
+    if (!cur.checkedInAt) throw new Error("Run Scan 1 before checking out.");
+    if (!ds.exists()) throw new Error("Donor profile not found, so points can't be awarded.");
+    const out = Timestamp.now(), ms = out.toMillis() - cur.checkedInAt.toMillis();
+    if (ms < 60000) throw new Error("Checked in less than a minute ago. Try again shortly.");
+    const hours = ms / 36e5, points = Math.round(hours * 5);
+    txn.update(ref, { checkedOutAt: out, hoursLogged: Math.round(hours * 100) / 100, pointsAwarded: points, attended: true });
+    txn.update(donorRef, { total_points: increment(points) });
+    return `Scan 2 done: ${hours.toFixed(2)} hours, ${points} points awarded.`;
+  });
+  return { donorId: v.donorId, text };
+}
+
+let rosterBusy = false;
+async function submitRoster(step) {
+  if (rosterBusy || !roster.camp) return;
+  rosterBusy = true;
+  $$("#rosterForm button").forEach((b) => { b.disabled = true; });
+  showAlert("roster", "");
+  try {
+    const input = $("#rId").value.trim();
+    if (!input) throw new Error("Scan a QR code or type an ID first.");
+    const r = step === "donate" ? await markAttended(input, $("#rBag").value.trim()) : await volunteerScan(input, step);
+    roster.donors.delete(r.donorId);
+    $("#rosterForm").reset();
+    showAlert("roster", r.text, "ok");
+    refreshRoster();
+  } catch (err) { showAlert("roster", err.message); }
+  finally { rosterBusy = false; $$("#rosterForm button").forEach((b) => { b.disabled = false; }); }
+}
+$("#rosterForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitRoster(e.submitter?.value || (roster.tab === "donors" ? "donate" : ""));
+});
+
+$$("[data-rtab]").forEach((t) => t.addEventListener("click", () => {
+  roster.tab = t.dataset.rtab;
+  $$("[data-rtab]").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+  $$("#rosterForm [data-for]").forEach((b) => { b.hidden = b.dataset.for !== roster.tab; });
+  $("#bagField").hidden = roster.tab !== "donors";
+  $("#rosterForm").reset(); showAlert("roster", "");
+  if (roster.camp) renderRoster();
+}));
+
+document.addEventListener("click", async (e) => {
+  const open = e.target.closest("[data-camp]");
+  if (open) return openRoster(open.dataset.camp);
+  const close = e.target.closest("[data-close]");
+  if (close) return close.closest("dialog").close();
+  const a = e.target.closest("[data-act2]");
+  if (!a) return;
+  const { act2, id } = a.dataset;
+  if (act2 === "pick") { $("#rId").value = id; $("#rBag").focus(); return; }
+  if (act2 === "in" || act2 === "out") {
+    const v = roster.vols.find((x) => x.id === id);
+    return openQr((code) => {
+      if (![v.id, v.donorId, v.registrationId].includes(code)) return showAlert("roster", "That QR code belongs to a different person.");
+      $("#rId").value = code; submitRoster(act2);
+    });
+  }
+  a.disabled = true;
+  try { await updateDoc(doc(db, "camps", roster.id, "volunteers", id), { status: act2 }); }
+  catch (err) { a.disabled = false; showAlert("roster", `Request not updated: ${err.message}`); }
+});
+
+/* QR: camera first, photo upload as fallback */
+let qr = null, qrDone = null, qrStarting = Promise.resolve();
+function parseCode(text) {
+  const t = text.trim();
+  try { const j = JSON.parse(t); if (j && typeof j === "object") return String(j.registrationId || j.registration_id || j.donorId || j.donor_id || j.id || ""); } catch { /* not JSON */ }
+  try { const p = new URL(t).searchParams; return p.get("registrationId") || p.get("donorId") || p.get("donor_id") || t; } catch { return t; }
+}
+function finishQr(text) {
+  const done = qrDone; qrDone = null;
+  if (!done) return;
+  $("#qrDialog").close();
+  done(parseCode(text));
+}
+async function stopCamera() {
+  await qrStarting;
+  if (qr?.isScanning) await qr.stop().catch(() => {});
+}
+async function openQr(done) {
+  qrDone = done;
+  showAlert("qr", ""); $("#qrFile").value = "";
+  $("#qrDialog").showModal();
+  if (!window.Html5Qrcode) return showAlert("qr", "The scanner didn't load. Close this and type the ID instead.");
+  await stopCamera();
+  if (!$("#qrDialog").open) return;
+  qr ||= new Html5Qrcode("qrView");
+  qrStarting = qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, finishQr)
+    .catch(() => showAlert("qr", "Camera unavailable. Allow camera access, or choose a photo below."));
+}
+$("#qrDialog").addEventListener("close", () => { if ($("#qrDialog").open) return; stopCamera(); });
+$("#qrFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file || !qr) return;
+  await stopCamera();
+  try { finishQr(await qr.scanFile(file, false)); }
+  catch { showAlert("qr", "No QR code found in that photo. Try a sharper one."); }
+});
+$("#rScan").addEventListener("click", () => openQr((code) => {
+  $("#rId").value = code;
+  if (roster.tab === "donors") {
+    if ($("#rBag").value.trim()) submitRoster("donate"); else $("#rBag").focus();
+  } else {
+    const v = roster.vols.find((x) => [x.id, x.donorId, x.registrationId].includes(code));
+    submitRoster(v?.checkedInAt ? "out" : "in");
+  }
+}));
+
+/* Announcements drawer and speaker permissions */
+function renderSpeakers() {
+  const on = new Set(roster.camp?.speakerIds || []);
+  $("#speakerList").innerHTML = roster.vols.filter((v) => v.status === "accepted").map((v) =>
+    `<li><label class="check"><input type="checkbox" value="${esc(v.donorId)}" ${on.has(v.donorId) ? "checked" : ""} /> ${esc(roster.donors.get(v.donorId)?.name || v.name || v.donorId)}</label></li>`).join("")
+    || '<li class="bank-empty">Accept a volunteer to give them speaking rights.</li>';
+}
+$("#speakerList").addEventListener("change", async (e) => {
+  const box = e.target;
+  try {
+    await runTransaction(db, async (txn) => {
+      const ids = new Set((await txn.get(campRef())).data().speakerIds || []);
+      if (box.checked) ids.add(box.value); else ids.delete(box.value);
+      txn.update(campRef(), { speakerIds: [...ids] });
+    });
+  } catch (err) { box.checked = !box.checked; showAlert("drawer", `Permission not changed: ${err.message}`); }
+});
+$("#chatBtn").addEventListener("click", () => {
+  if (!roster.camp) return;
+  showAlert("drawer", "");
+  $("#chatList").innerHTML = "";
+  renderSpeakers();
+  $("#chatDrawer").showModal();
+  roster.chatSub?.();
+  roster.chatSub = onSnapshot(collection(db, "camps", roster.id, "announcements"), (s) => {
+    const msgs = s.docs.map((d) => d.data({ serverTimestamps: "estimate" })).sort((a, b) => toDate(a.createdAt) - toDate(b.createdAt));
+    $("#chatList").innerHTML = msgs.map((m) => `<li class="fb"><strong>${esc(m.authorName || "Member")}</strong><div>${esc(m.text)}</div><span class="muted">${fmt(m.createdAt)}</span></li>`).join("") || '<li class="bank-empty">No announcements yet.</li>';
+    $("#chatList").scrollTop = $("#chatList").scrollHeight;
+  }, (err) => showAlert("drawer", `Couldn't load announcements: ${err.message}`));
+});
+$("#chatDrawer").addEventListener("close", () => { if ($("#chatDrawer").open) return; roster.chatSub?.(); roster.chatSub = null; });
+$("#chatForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("#chatText").value.trim();
+  if (!text) return showAlert("drawer", "Write an announcement first.");
+  try {
+    showAlert("drawer", "");
+    $("#chatText").value = "";
+    await addDoc(collection(db, "camps", roster.id, "announcements"), { text, authorId: requireBank(), authorName: store.get(KEYS.name) || "Blood bank", authorRole: "blood_bank", createdAt: serverTimestamp() });
+  } catch (err) { $("#chatText").value = text; showAlert("drawer", `Not posted: ${err.message}`); }
+});
+
+/* Create-camp dialog with map pick */
+let pickMap = null, pickPin = null;
+function setSpot(lat, lng) {
+  $("#c-lat").value = lat.toFixed(6); $("#c-lng").value = lng.toFixed(6);
+  if (!pickMap) return;
+  const icon = L.divIcon({ className: "pin", html: "<span></span>", iconSize: [26, 34], iconAnchor: [13, 34] });
+  pickPin ? pickPin.setLatLng([lat, lng]) : (pickPin = L.marker([lat, lng], { icon }).addTo(pickMap));
+  pickMap.setView([lat, lng], 15);
+}
+$("#newCampBtn").addEventListener("click", () => {
+  showAlert("camps", "");
+  $("#campForm").elements.cooldownEnforced.checked = $("#bankCooldown").checked;
+  $("#campDialog").showModal();
+  if (!window.L) { $("#campGeoNote").textContent = "Map didn't load. Type the coordinates."; return; }
+  if (!pickMap) {
+    pickMap = L.map("pickMap").setView(bankCoords() || [12.2958, 76.6394], 13);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(pickMap);
+    pickMap.on("click", (e) => setSpot(e.latlng.lat, e.latlng.lng));
+  }
+  setTimeout(() => pickMap.invalidateSize(), 50);
+});
+$("#campForm").addEventListener("reset", () => { pickPin?.remove(); pickPin = null; });
+$("#campGeo").addEventListener("click", () => {
+  const note = $("#campGeoNote");
+  if (!navigator.geolocation) { note.textContent = "This browser can't share location. Tap the map instead."; return; }
+  note.textContent = "Waiting for your location…";
+  navigator.geolocation.getCurrentPosition(
+    (p) => { setSpot(p.coords.latitude, p.coords.longitude); note.textContent = "Location filled in."; },
+    () => { note.textContent = "Location blocked. Tap the map or type the coordinates."; },
+    { enableHighAccuracy: true, timeout: 10000 });
+});
+
+async function resolveBankForUser(user) {
+  if (!user?.uid || !db) return "";
+  // User profile documents may carry the bank association. Custom claims are
+  // also supported for deployments that attach the bank ID to the auth token.
+  try {
+    const profile = await getDoc(doc(db, "users", user.uid));
+    if (profile.exists()) {
+      const p = profile.data() || {};
+      const id = p.blood_bank_id || p.bank_id || p.bloodBankId || p.bankId;
+      if (id) return String(id);
+    }
+  } catch (err) {
+    // A missing/locked optional profile lookup must not disable demo/manual use.
+    console.warn("Could not resolve bank from user profile:", err);
+  }
+  try {
+    const token = await user.getIdTokenResult();
+    const claims = token?.claims || {};
+    const id = claims.blood_bank_id || claims.bank_id || claims.bloodBankId || claims.bankId;
+    if (id) return String(id);
+  } catch (err) {
+    console.warn("Could not resolve bank from auth claims:", err);
+  }
+  return "";
+}
+
+function waitForInitialAuthState() {
+  if (!auth) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let settled = false;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (settled) return;
+      settled = true;
+      unsubscribe();
+      resolve(user || null);
+    }, (err) => {
+      if (settled) return;
+      settled = true;
+      unsubscribe();
+      console.warn("Auth state unavailable; continuing with demo fallback:", err);
+      resolve(null);
+    });
+  });
+}
+
+async function startupLoadBank() {
+  // Wait for Firebase's first auth result so a persisted session can resolve
+  // its bank before falling back to the browser's saved demo bank ID.
+  const savedAtStart = bankId();
+  const user = await waitForInitialAuthState();
+  // A manual bank_id submission made while auth was initializing wins.
+  if (bankId() && bankId() !== savedAtStart) return;
+  if (user) {
+    const linkedId = await resolveBankForUser(user);
+    if (linkedId) {
+      $("#bankIdInput").value = linkedId;
+      try {
+        await loadBank(linkedId);
+        return;
+      } catch (err) {
+        showAlert("banner", `Your signed-in bank could not be loaded (${err.message}). You can still enter a bank_id manually.`);
+      }
+    }
+  }
+  // Signed-out, unlinked, or unavailable auth: preserve localStorage demo flow.
+  const savedId = bankId();
+  if (savedId) {
+    $("#bankIdInput").value = savedId;
+    try { await loadBank(savedId); }
+    catch (err) { showAlert("banner", err.message); }
+  }
+}
+
 initAlerts();
 setSide(store.get(KEYS.side) === "1");
 setBadge();
@@ -1749,7 +2965,7 @@ renderCampList();
 fillQuestList();
 fillTargetList();
 showTab("dashboard", { scroll: false });
-if (bankId()) loadBank(bankId()).catch((err) => showAlert("banner", err.message));
+startupLoadBank();
   </script>
 </body>
 </html>
