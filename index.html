@@ -98,12 +98,8 @@ a { color: inherit; }
 .btn:disabled { opacity: .7; cursor: progress; }
 .btn--ghost { background: transparent; color: var(--red-700); }
 .btn--ghost:hover { background: var(--red-50); box-shadow: none; }
-.btn--block { width: 100%; margin-top: 10px; }
 .btn__arrow { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .btn:hover .btn__arrow { transform: translateX(3px); }
-.btn__spinner { display: none; width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-.btn.is-loading .btn__spinner { display: inline-block; } .btn.is-loading .btn__label { display: none; }
-@keyframes spin { to { rotate: 360deg; } }
 
 /* ── Sections ── */
 .section { max-width: 1180px; margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(16px, 4vw, 48px) 0; }
@@ -112,10 +108,10 @@ a { color: inherit; }
 .section__head p { color: var(--muted); margin: 8px 0 0; max-width: 60ch; }
 
 /* ── Portals ── */
-.portals { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
-.roles { display: grid; gap: 14px; }
+.portals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .role {
-  display: flex; gap: 16px; text-align: left; width: 100%; padding: 20px; background: var(--card); color: inherit;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 16px; text-align: left; width: 100%; padding: 20px; background: var(--card); color: inherit;
   border: 1.5px solid var(--line); border-radius: var(--r); cursor: pointer; font: inherit; transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .role:hover { border-color: var(--red-100); }
@@ -130,31 +126,10 @@ a { color: inherit; }
 .shiny { color: var(--red-800); background: linear-gradient(100deg, var(--red-800) 30%, #FF8A80 50%, var(--red-800) 70%) 0 0 / 200% 100% text; -webkit-text-fill-color: transparent; animation: shine 2.8s linear infinite; }
 @keyframes shine { to { background-position: -200% 0; } }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-shadow: var(--shadow); position: sticky; top: 92px; }
-.card__head { margin-bottom: 18px; }
-.card__head h3 { font-size: 1.5rem; }
-.card__head p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
-.card__foot { margin: 18px 0 0; text-align: center; font-size: .92rem; color: var(--muted); }
 .link { color: var(--red-700); font-weight: 600; }
-.field { margin-bottom: 14px; }
-label { display: block; font-weight: 500; font-size: .9rem; margin-bottom: 6px; }
-input[type="email"], input[type="password"], input[type="text"] {
-  width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit;
-}
-input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px rgba(198, 40, 40, .15); }
-.control { position: relative; }
-.control input { padding-right: 70px; }
-.toggle { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--red-700); font: 600 .85rem var(--font-body); cursor: pointer; }
-.error { min-height: 1.1em; margin: 4px 0 0; font-size: .82rem; color: var(--red-800); }
-.alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; background: var(--red-50); color: var(--red-800); border: 1px solid var(--red-100); font-size: .92rem; }
-.alert[hidden] { display: none; }
-.alert svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; color: var(--muted); font-size: .85rem; }
-.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.user { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; }
-.user strong { display: block; overflow-wrap: anywhere; }
-.user__photo, .user__avatar { width: 48px; height: 48px; border-radius: 50%; flex: none; object-fit: cover; }
-.user__avatar { display: grid; place-items: center; background: var(--red-700); color: #fff; font: 700 1.2rem var(--font-head); }
+.portals__note { margin: 0; text-align: center; color: var(--muted); font-size: .95rem; }
+.portals__status { margin: 0; text-align: center; }
+.portals__status:empty { display: none; }
 [hidden] { display: none !important; }
 
 /* ── Map ── */
@@ -174,7 +149,8 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
 /* ── Responsive ── */
 @media (max-width: 900px) {
   .hero, .portals, .map-layout { grid-template-columns: 1fr; }
-  .card { position: static; }
+  .roles { grid-template-columns: minmax(0, 1fr); }
+  .role { flex-direction: row; }
   #map { height: 380px; }
   .bank-list { max-height: none; }
 }
@@ -239,7 +215,7 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
       <span>Yggdrasil</span>
     </a>
     <nav class="nav__links" aria-label="Sections">
-      <a href="#portals">Portals &amp; Sign in</a>
+      <a href="#portals">Portals</a>
       <a href="#map-section">Nearby blood banks</a>
     </nav>
   </header>
@@ -251,7 +227,7 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
         <h1 id="hero-title" class="hero__title">Every drop counts.<br /><span>Every life matters.</span></h1>
         <p class="hero__text">Yggdrasil links donors, blood banks and hospitals in one community. Register as a donor, join donation camps, answer emergency quests, or request blood for a patient and see how far away it is.</p>
         <div class="hero__cta">
-          <a class="btn" href="#portals"><span>Sign in or choose a portal</span><svg class="btn__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+          <a class="btn" href="#portals"><span>Choose your portal</span><svg class="btn__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
           <a class="btn btn--ghost" href="#map-section">Find blood banks near me</a>
         </div>
       </div>
@@ -272,11 +248,11 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
       </svg>
     </section>
 
-    <!-- ───────── 2. Portals: auth + role cards ───────── -->
+    <!-- ───────── 2. Portals: role cards ───────── -->
     <section class="section" id="portals" aria-labelledby="portals-title">
       <div class="section__head">
         <h2 id="portals-title">Choose your portal</h2>
-        <p>Pick the role that fits you, then sign in. We remember your choice on this device.</p>
+        <p>Pick the role that fits you to register or open your portal. We remember your choice on this device.</p>
       </div>
 
       <div class="portals">
@@ -322,63 +298,8 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
           </button>
         </div>
 
-        <!-- Auth card -->
-        <div class="card" id="authCard">
-          <!-- Signed-out view -->
-          <div id="signedOut">
-            <header class="card__head">
-              <h3>Welcome back</h3>
-              <p id="roleHint">Select a role on the left, then sign in.</p>
-            </header>
-
-            <div class="alert" id="formAlert" role="alert" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-              <span id="formAlertText"></span>
-            </div>
-
-            <form id="loginForm" novalidate>
-              <div class="field">
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" autocomplete="username" placeholder="you@example.com" aria-describedby="email-err" />
-                <p class="error" id="email-err" aria-live="polite"></p>
-              </div>
-              <div class="field">
-                <label for="password">Password</label>
-                <div class="control">
-                  <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" aria-describedby="password-err" />
-                  <button class="toggle" id="togglePw" type="button" aria-label="Show password" aria-pressed="false">Show</button>
-                </div>
-                <p class="error" id="password-err" aria-live="polite"></p>
-              </div>
-              <button class="btn btn--block" id="submitBtn" type="submit"><span class="btn__label">Sign in</span><span class="btn__spinner" aria-hidden="true"></span></button>
-            </form>
-
-            <div class="divider"><span>or</span></div>
-            <button class="btn btn--ghost btn--block" id="googleBtn" type="button">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.27c0-.8-.07-1.56-.2-2.27H12v4.3h5.9a5.04 5.04 0 0 1-2.19 3.31v2.75h3.54c2.07-1.91 3.25-4.72 3.25-8.09Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.54-2.75c-.98.66-2.24 1.06-3.74 1.06-2.87 0-5.3-1.94-6.17-4.55H2.17v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.83 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.17a11 11 0 0 0 0 9.88l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.35c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.17 7.06l3.66 2.84C6.7 7.29 9.13 5.35 12 5.35Z"/></svg>
-              <span>Continue with Google</span>
-            </button>
-            <p class="card__foot">New to Yggdrasil? <a class="link" id="registerLink" href="register.html">Create an account</a></p>
-          </div>
-
-          <!-- Signed-in view (toggled by onAuthStateChanged) -->
-          <div id="signedIn" hidden>
-            <header class="card__head">
-              <h3>You're signed in</h3>
-            </header>
-            <div class="user">
-              <img id="userPhoto" class="user__photo" alt="" hidden />
-              <span class="user__avatar" id="userAvatar" aria-hidden="true">?</span>
-              <div>
-                <strong id="userName">—</strong>
-                <span id="userEmail" class="muted"></span>
-              </div>
-            </div>
-            <p class="muted" id="signedInRole"></p>
-            <a class="btn btn--block" id="continueBtn" href="#">Open my portal</a>
-            <button class="btn btn--ghost btn--block" id="signOutBtn" type="button">Sign out</button>
-          </div>
-        </div>
+        <p class="portals__status" id="portalStatus" role="status" aria-live="polite"></p>
+        <p class="portals__note">New to Yggdrasil? <a class="link" id="registerLink" href="register.html">Create an account</a></p>
       </div>
     </section>
 
@@ -497,11 +418,10 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
   <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
-  signInWithEmailAndPassword, signOut,
+  getAuth, onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs,
+  getFirestore, collection, getDocs, query, where, limit,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   firebaseConfig, SEARCH_RADIUS_KM, ROLE_ROUTES, ROLE_LABELS,
@@ -517,20 +437,14 @@ const roleCards = [...document.querySelectorAll(".role")];
 let role = localStorage.getItem(ROLE_KEY);
 
 
+const registerUrl = (r) => (r ? `register.html?role=${r}` : "register.html");
+
 function setRole(next) {
   role = next;
   if (next) localStorage.setItem(ROLE_KEY, next);
   roleCards.forEach((c) => c.setAttribute("aria-checked", String(c.dataset.role === next)));
-  $("#roleHint").textContent = next
-    ? `Signing in as ${ROLE_LABELS[next]}.`
-    : "Select a role on the left, then sign in.";
-  $("#registerLink").href = next ? `register.html?role=${next}` : "register.html";
-  renderSignedInRole();
+  $("#registerLink").href = registerUrl(next);
 }
-roleCards.forEach((c) => c.addEventListener("click", () => {
-  setRole(c.dataset.role);
-  $("#authCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
-}));
 
 /* ───────────── 2. Firebase Auth + Firestore ───────────── */
 const configured = !firebaseConfig.apiKey.startsWith("YOUR_");
@@ -538,91 +452,79 @@ const app = configured ? (getApps().length ? getApp() : initializeApp(firebaseCo
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
 
-const alertBox = $("#formAlert");
-function showAlert(msg) { $("#formAlertText").textContent = msg; alertBox.hidden = !msg; }
-function setBusy(on) {
-  const b = $("#submitBtn");
-  b.classList.toggle("is-loading", on);
-  b.disabled = on;
+/* Which profiles does this user already have? Matched by email, as register.html does. */
+const COLLECTIONS = { donor: "donors", blood_bank: "blood_banks", requestor: "requestors" };
+
+async function registeredRoles(user) {
+  if (!user.email) return [];
+  const found = await Promise.all(Object.entries(COLLECTIONS).map(async ([r, name]) => {
+    const snap = await getDocs(query(collection(db, name), where("email", "==", user.email), limit(1)));
+    return snap.empty ? null : r;
+  }));
+  return found.filter(Boolean);
 }
 
-const AUTH_ERRORS = {
-  "auth/invalid-credential": "Email or password is incorrect.",
-  "auth/invalid-email": "Enter a valid email address.",
-  "auth/user-not-found": "No account found for this email. Create an account first.",
-  "auth/wrong-password": "Email or password is incorrect.",
-  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
-  "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
-  "auth/popup-blocked": "Your browser blocked the Google pop-up. Allow pop-ups and retry.",
-  "auth/network-request-failed": "Network error. Check your connection and try again.",
-};
-const authMessage = (e) => AUTH_ERRORS[e.code] || "Sign-in failed. Please try again.";
-
-function requireSetup() {
-  if (configured) return true;
-  showAlert("Firebase isn't set up yet. Add your web config in js/firebase-config.js.");
-  return false;
+function statusLink(href, text, r) {
+  const a = document.createElement("a");
+  a.className = "link";
+  a.href = href;
+  a.textContent = text;
+  a.addEventListener("click", () => localStorage.setItem(ROLE_KEY, r));
+  return a;
 }
 
-$("#togglePw").addEventListener("click", (e) => {
-  const input = $("#password");
-  const show = input.type === "password";
-  input.type = show ? "text" : "password";
-  e.currentTarget.textContent = show ? "Hide" : "Show";
-  e.currentTarget.setAttribute("aria-pressed", String(show));
-  e.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
-});
-
-$("#loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  showAlert("");
-  const email = $("#email").value.trim();
-  const password = $("#password").value;
-  $("#email-err").textContent = email ? "" : "Enter your email.";
-  $("#password-err").textContent = password ? "" : "Enter your password.";
-  if (!email || !password || !requireSetup()) return;
-
-  setBusy(true);
+let routing = false;
+/** Signed out or no profile yet: register. Existing account: never forced into registration. */
+async function openRole(next) {
+  if (routing) return;
+  routing = true;
+  const status = $("#portalStatus");
   try {
-    await signInWithEmailAndPassword(auth, email, password);
+    let user = null;
+    if (auth) {
+      status.textContent = "Checking your account…";
+      await auth.authStateReady();
+      user = auth.currentUser;
+    }
+    const mine = user ? await registeredRoles(user) : [];
+    status.textContent = "";
+
+    if (!mine.length) { location.assign(registerUrl(next)); return; }
+
+    const target = next ?? mine[0];
+    if (mine.includes(target)) {
+      localStorage.setItem(ROLE_KEY, target);
+      location.assign(ROLE_ROUTES[target]);
+      return;
+    }
+    // Registered under a different role: let them decide.
+    status.append(
+      `You're registered as ${mine.map((r) => ROLE_LABELS[r]).join(" and ")}. `,
+      ...mine.flatMap((r) => [statusLink(ROLE_ROUTES[r], `Open ${ROLE_LABELS[r]} portal`, r), " · "]),
+      statusLink(registerUrl(target), `Register as ${ROLE_LABELS[target]} too`, target),
+    );
   } catch (err) {
-    showAlert(authMessage(err));
-  } finally { setBusy(false); }
-});
-
-$("#googleBtn").addEventListener("click", async () => {
-  showAlert("");
-  if (!requireSetup()) return;
-  try {
-    await signInWithPopup(auth, new GoogleAuthProvider());
-  } catch (err) { showAlert(authMessage(err)); }
-});
-
-$("#signOutBtn").addEventListener("click", () => auth && signOut(auth));
-
-function renderSignedInRole() {
-  $("#signedInRole").textContent = role
-    ? `Role: ${ROLE_LABELS[role]}`
-    : "Pick a role on the left to open your portal.";
-  const btn = $("#continueBtn");
-  btn.textContent = role ? `Open ${ROLE_LABELS[role]} portal` : "Choose a role first";
-  btn.href = role ? ROLE_ROUTES[role] : "#portals";
+    console.warn("Account check failed", err);
+    const target = next ?? role;
+    status.textContent = "We couldn't check your account. ";
+    if (target) status.append(statusLink(ROLE_ROUTES[target], `Open ${ROLE_LABELS[target]} portal`, target), " · ");
+    status.append(statusLink(registerUrl(target), "Register", target ?? ""));
+  } finally { routing = false; }
 }
+
+roleCards.forEach((c) => c.addEventListener("click", () => {
+  setRole(c.dataset.role);
+  openRole(c.dataset.role);
+}));
+$("#registerLink").addEventListener("click", (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  openRole(role);
+});
 
 if (auth) {
   onAuthStateChanged(auth, async (user) => {
-    $("#signedOut").hidden = !!user;
-    $("#signedIn").hidden = !user;
-    if (!user) return;
-    const name = user.displayName || user.email || "Signed-in user";
-    $("#userName").textContent = name;
-    $("#userEmail").textContent = user.email || "";
-    $("#userAvatar").textContent = name[0].toUpperCase();
-    const photo = $("#userPhoto");
-    photo.hidden = !user.photoURL;
-    if (user.photoURL) { photo.src = user.photoURL; $("#userAvatar").hidden = true; }
-    renderSignedInRole();
-    window.yggdrasilIdToken = await user.getIdToken();
+    if (user) window.yggdrasilIdToken = await user.getIdToken();
   });
 }
 setRole(role in ROLE_ROUTES ? role : null);
@@ -762,40 +664,6 @@ locateBtn.addEventListener("click", () => {
       }, duration);
     })();
   </script>
-<script>
-document.addEventListener("click", function(event) {
-
-    const donorCard = event.target.closest(
-        '.role[data-role="donor"]'
-    );
-
-    if (!donorCard) return;
-
-    event.preventDefault();
-
-    // Save selected role
-    localStorage.setItem("selectedRole", "donor");
-
-    // Create animated transition
-    const transition = document.createElement("div");
-
-    transition.className = "blood-transition";
-
-    transition.innerHTML = `
-        <div class="blood-drop"></div>
-        <h2>YGGDRASIL</h2>
-        <p>EVERY DROP SAVES A LIFE</p>
-    `;
-
-    document.body.appendChild(transition);
-
-    // Open registration page
-    setTimeout(function() {
-        window.location.href = "register.html";
-    }, 1800);
-
-}, true);
-</script>
 
 </body>
 </html>

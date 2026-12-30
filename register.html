@@ -713,6 +713,7 @@ async function registerDonor(payload) {
     phone: payload.phone,
     age: payload.age,
     blood_group: payload.blood_group,
+    uid: currentUser?.uid || null,
     has_hiv_or_aids: false,
     profile_image_url: null,
     lat: payload.lat,
