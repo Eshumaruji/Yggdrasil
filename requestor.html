@@ -292,7 +292,1698 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
 .map-layout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 860px) { .map-layout { grid-template-columns: 1fr; } #map { height: 320px; } }
 
-  </style>
+  
+/* Yggdrasil notification controller */
+.ygg-notif-root{position:relative;display:inline-flex;align-items:center;margin-right:8px;z-index:60}
+.ygg-notif-bell{position:relative;width:44px;height:44px;border:1px solid var(--line,#eadadb);border-radius:50%;background:var(--card,#fff);color:var(--ink,#231516);font-size:1.25rem;cursor:pointer}
+.ygg-notif-bell b{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#c62828;color:white;font:700 11px/19px system-ui}
+.ygg-notif-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(390px,calc(100vw - 24px));max-height:min(72vh,620px);overflow:hidden;background:var(--card,#fff);color:var(--ink,#231516);border:1px solid var(--line,#eadadb);border-radius:18px;box-shadow:0 18px 55px #0003}
+.ygg-notif-panel-head,.ygg-notif-actions,.ygg-notif-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#eadadb)}
+.ygg-notif-panel-head button{border:0;background:transparent;color:inherit;font-size:1.5rem;cursor:pointer}
+.ygg-notif-actions button,.ygg-notif-tabs button{border:1px solid var(--line,#eadadb);border-radius:999px;padding:7px 10px;background:transparent;color:inherit;font:600 .78rem system-ui;cursor:pointer}
+.ygg-notif-tabs{justify-content:flex-start;overflow-x:auto}
+.ygg-notif-tabs button[aria-pressed=true]{background:var(--red-700,#c62828);border-color:var(--red-700,#c62828);color:white}
+.ygg-notif-list{overflow:auto;max-height:calc(min(72vh,620px) - 150px)}
+.ygg-notif-item{padding:12px 15px;border-bottom:1px solid var(--line,#eadadb);cursor:pointer}
+.ygg-notif-item.is-unread{background:color-mix(in srgb,var(--red-50,#ffebee) 55%,transparent);border-left:3px solid var(--red-700,#c62828)}
+.ygg-notif-item strong{display:block;font-size:.9rem}.ygg-notif-item p{margin:3px 0;font-size:.85rem}.ygg-notif-item small,.ygg-notif-empty{color:var(--muted,#6e5e5f);font-size:.75rem}
+.ygg-notif-empty{padding:20px;text-align:center}
+.ygg-notif-toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100000;display:grid;gap:9px;pointer-events:none}
+.ygg-notif-toast{display:grid;gap:2px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line,#eadadb);border-radius:14px;background:var(--card,#fff);color:var(--ink,#231516);box-shadow:0 12px 35px #0003;opacity:0;transform:translateY(8px);transition:.2s}
+.ygg-notif-toast.is-visible{opacity:1;transform:none}.ygg-notif-toast span{font-size:.85rem;color:var(--muted,#6e5e5f)}
+@media(max-width:560px){.ygg-notif-panel{position:fixed;top:calc(64px + env(safe-area-inset-top));right:10px}.ygg-notif-actions{flex-wrap:wrap}.ygg-notif-actions button{flex:1}}
+
+
+/* ===== BEGIN INLINE DEPENDENCY: style.css ===== */
+/* Yggdrasil landing page. Tokens first, then base, layout, components, motion. */
+:root {
+  --red-900: #7F0F0F; --red-800: #B71C1C; --red-700: #C62828; --red-500: #E53935;
+  --red-100: #FFCDD2; --red-50: #FFEBEE;
+  --bg: #FBF8F8; --card: #fff; --ink: #231516; --muted: #6E5E5F; --line: #EBDADB;
+  --shadow: 0 10px 30px -12px rgba(183, 28, 28, .25);
+  --r: 16px;
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1112; --card: #251819; --ink: #F6E9E9; --muted: #B79E9F; --line: #3A2628; --red-50: #3A1E20;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--red-500); outline-offset: 2px; border-radius: 6px; }
+.muted { color: var(--muted); font-size: .9rem; display: block; }
+
+/* ── Background: blobs, drops, watermark ── */
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+.blob--a { width: 420px; height: 420px; background: var(--red-100); top: -120px; right: -80px; }
+.blob--b { width: 360px; height: 360px; background: var(--red-50); bottom: -100px; left: -80px; }
+.drop { position: absolute; bottom: -40px; width: 14px; height: 14px; background: var(--red-500); opacity: .22; border-radius: 0 50% 50% 50%; transform: rotate(45deg); animation: rise 16s linear infinite; }
+.drop--1 { left: 8%; animation-delay: 0s; } .drop--2 { left: 24%; animation-delay: -4s; width: 10px; height: 10px; }
+.drop--3 { left: 46%; animation-delay: -8s; } .drop--4 { left: 63%; animation-delay: -2s; width: 18px; height: 18px; }
+.drop--5 { left: 79%; animation-delay: -11s; width: 10px; height: 10px; } .drop--6 { left: 92%; animation-delay: -6s; }
+@keyframes rise { to { transform: translateY(-115vh) rotate(45deg); } }
+.watermark {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  font: 800 clamp(64px, 17vw, 260px)/1 var(--font-head); letter-spacing: .04em;
+  color: var(--red-700); opacity: .045; white-space: nowrap; user-select: none;
+}
+
+/* ── Nav ── */
+.nav {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px) 12px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 700 1.25rem var(--font-head); color: var(--red-700); }
+.brand__mark { width: 26px; height: 26px; }
+.nav__links { display: flex; gap: clamp(12px, 3vw, 28px); }
+.nav__links a { text-decoration: none; font-weight: 500; color: var(--muted); padding: 6px 2px; border-bottom: 2px solid transparent; }
+.nav__links a:hover { color: var(--red-700); border-color: var(--red-500); }
+
+/* ── Hero ── */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 32px; align-items: center; padding: clamp(32px, 7vw, 88px) clamp(16px, 4vw, 48px) 24px; max-width: 1180px; margin: 0 auto; position: relative; }
+.hero__title { font-size: clamp(2.2rem, 5.4vw, 4rem); font-weight: 800; letter-spacing: -.02em; }
+.hero__title span { color: var(--red-700); }
+.hero__text { max-width: 54ch; color: var(--muted); font-size: 1.08rem; margin: 20px 0 28px; }
+.hero__cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.art svg { width: 100%; height: auto; display: block; }
+.pulse { grid-column: 1 / -1; width: 100%; height: 56px; overflow: visible; }
+.pulse path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pulse__ghost { stroke: var(--red-100); }
+.pulse__line { stroke: var(--red-500); filter: drop-shadow(0 0 4px rgba(229, 57, 53, .55)); }
+/* A bright window slides along the trace, so the beat shape stays crisp at any width. */
+.pulse__sweep { animation: sweep 2.8s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes sweep { from { transform: translateX(-180px); } to { transform: translateX(600px); } }
+.flow { animation: flow 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.float-big { animation: floaty 5s ease-in-out infinite; transform-box: fill-box; }
+@keyframes floaty { 50% { translate: 0 -10px; } }
+.bob { animation: floaty 3.5s ease-in-out infinite; }
+.tw { animation: twinkle 3s ease-in-out infinite; } .t1 { animation-delay: -1s; } .t2 { animation-delay: -2s; } .t3 { animation-delay: -.5s; }
+@keyframes twinkle { 50% { opacity: .1; } }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px;
+  border: 1.5px solid var(--red-700); border-radius: 999px; background: var(--red-700); color: #fff;
+  font: 600 .98rem var(--font-body); text-decoration: none; cursor: pointer; transition: background .2s, transform .15s, box-shadow .2s;
+}
+.btn:hover { background: var(--red-800); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .7; cursor: progress; }
+.btn--ghost { background: transparent; color: var(--red-700); }
+.btn--ghost:hover { background: var(--red-50); box-shadow: none; }
+.btn--block { width: 100%; margin-top: 10px; }
+.btn__arrow { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.btn:hover .btn__arrow { transform: translateX(3px); }
+.btn__spinner { display: none; width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.btn.is-loading .btn__spinner { display: inline-block; } .btn.is-loading .btn__label { display: none; }
+@keyframes spin { to { rotate: 360deg; } }
+
+/* ── Sections ── */
+.section { max-width: 1180px; margin: 0 auto; padding: clamp(48px, 8vw, 96px) clamp(16px, 4vw, 48px) 0; }
+.section__head { margin-bottom: 28px; }
+.section__head h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.section__head p { color: var(--muted); margin: 8px 0 0; max-width: 60ch; }
+
+/* ── Portals ── */
+.portals { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
+.roles { display: grid; gap: 14px; }
+.role {
+  display: flex; gap: 16px; text-align: left; width: 100%; padding: 20px; background: var(--card); color: inherit;
+  border: 1.5px solid var(--line); border-radius: var(--r); cursor: pointer; font: inherit; transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.role:hover { border-color: var(--red-100); }
+.role[aria-checked="true"] { border-color: var(--red-700); background: var(--red-50); box-shadow: var(--shadow); }
+.role__icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--red-50); color: var(--red-700); }
+.role[aria-checked="true"] .role__icon { background: var(--red-700); color: #fff; }
+.role__icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.role__body { display: grid; gap: 4px; }
+.role__body strong { font: 700 1.1rem var(--font-head); }
+.role__desc { color: var(--muted); font-size: .95rem; }
+.role__list { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
+.shiny { color: var(--red-800); background: linear-gradient(100deg, var(--red-800) 30%, #FF8A80 50%, var(--red-800) 70%) 0 0 / 200% 100% text; -webkit-text-fill-color: transparent; animation: shine 2.8s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px, 3vw, 32px); box-shadow: var(--shadow); position: sticky; top: 92px; }
+.card__head { margin-bottom: 18px; }
+.card__head h3 { font-size: 1.5rem; }
+.card__head p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+.card__foot { margin: 18px 0 0; text-align: center; font-size: .92rem; color: var(--muted); }
+.link { color: var(--red-700); font-weight: 600; }
+.field { margin-bottom: 14px; }
+label { display: block; font-weight: 500; font-size: .9rem; margin-bottom: 6px; }
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit;
+}
+input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px rgba(198, 40, 40, .15); }
+.control { position: relative; }
+.control input { padding-right: 70px; }
+.toggle { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--red-700); font: 600 .85rem var(--font-body); cursor: pointer; }
+.error { min-height: 1.1em; margin: 4px 0 0; font-size: .82rem; color: var(--red-800); }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; background: var(--red-50); color: var(--red-800); border: 1px solid var(--red-100); font-size: .92rem; }
+.alert[hidden] { display: none; }
+.alert svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; color: var(--muted); font-size: .85rem; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.user { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; }
+.user strong { display: block; overflow-wrap: anywhere; }
+.user__photo, .user__avatar { width: 48px; height: 48px; border-radius: 50%; flex: none; object-fit: cover; }
+.user__avatar { display: grid; place-items: center; background: var(--red-700); color: #fff; font: 700 1.2rem var(--font-head); }
+[hidden] { display: none !important; }
+
+/* ── Map ── */
+.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px; }
+.map-layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+#map { height: 520px; border-radius: var(--r); border: 1px solid var(--line); box-shadow: var(--shadow); z-index: 0; }
+.bank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; max-height: 520px; overflow-y: auto; }
+.bank, .bank-empty { padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.bank { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; transition: border-color .2s; }
+.bank:hover { border-color: var(--red-700); }
+.bank strong { display: block; font-family: var(--font-head); }
+.bank__dist { text-align: right; white-space: nowrap; } .bank__dist b { color: var(--red-700); }
+.bank-empty { color: var(--muted); font-size: .92rem; border-style: dashed; }
+.pin span { display: block; width: 26px; height: 26px; background: var(--red-700); border: 3px solid #fff; border-radius: 50% 50% 50% 0; rotate: -45deg; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.foot { margin-top: 96px; padding: 28px 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .hero, .portals, .map-layout { grid-template-columns: 1fr; }
+  .card { position: static; }
+  #map { height: 380px; }
+  .bank-list { max-height: none; }
+}
+@media (max-width: 520px) { .nav__links { gap: 12px; font-size: .88rem; } .brand span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── Smooth-scroll extras: progress bar, active nav link, back-to-top ── */
+.progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 30; background: var(--red-700); transform: scaleX(0); transform-origin: 0 50%; }
+.nav__links a.is-active { color: var(--red-700); border-color: var(--red-700); }
+.to-top {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 20; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--red-700); color: #fff; box-shadow: var(--shadow); cursor: pointer; transition: opacity .25s, translate .25s, background .2s;
+}
+.to-top:hover { background: var(--red-800); }
+.to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.to-top.is-hidden { opacity: 0; translate: 0 12px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pulse__line { mask: none; } }
+
+/* ===== END INLINE DEPENDENCY: style.css ===== */
+
+
+/* ===== BEGIN INLINE DEPENDENCY: intro.css ===== */
+/* YGGDRASIL cinematic intro. Kept separate from the existing site styles. */
+body.intro-is-active { overflow: hidden; }
+.ygg-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 28px 18px;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #351014 0%, #16090b 48%, #050506 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .85s ease, visibility .85s ease;
+}
+.ygg-intro::before,
+.ygg-intro::after {
+  content: "";
+  position: absolute;
+  width: min(70vw, 620px);
+  height: min(70vw, 620px);
+  border: 1px solid rgba(229, 57, 53, .13);
+  border-radius: 50%;
+  animation: introOrbit 14s linear infinite;
+  pointer-events: none;
+}
+.ygg-intro::after { width: min(88vw, 780px); height: min(88vw, 780px); animation-direction: reverse; animation-duration: 22s; }
+.intro-glow { position: absolute; width: 320px; height: 320px; border-radius: 50%; filter: blur(100px); opacity: .42; pointer-events: none; }
+.intro-glow--one { background: #d71920; top: 8%; left: 10%; animation: introGlow 4s ease-in-out infinite alternate; }
+.intro-glow--two { background: #9f2026; right: 8%; bottom: 5%; animation: introGlow 5s ease-in-out infinite alternate-reverse; }
+.intro-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: min(100%, 760px); }
+.intro-logo-wrap { width: clamp(145px, 24vw, 225px); aspect-ratio: 1; padding: 7px; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 0 35px rgba(220, 24, 35, .25), 0 0 90px rgba(220, 24, 35, .12); opacity: 0; transform: translateY(22px) scale(.72); animation: introLogoIn 1.15s cubic-bezier(.2,.8,.2,1) .2s forwards, introLogoPulse 2.6s ease-in-out 1.5s infinite; }
+.intro-logo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 16px; }
+.intro-name { display: flex; justify-content: center; gap: clamp(2px, .8vw, 9px); margin: 25px 0 0; color: #fff; font-family: Poppins, Arial, sans-serif; font-size: clamp(2rem, 7vw, 4.25rem); font-weight: 800; letter-spacing: .1em; text-shadow: 0 0 18px rgba(255, 45, 55, .5); }
+.intro-name span { display: inline-block; opacity: 0; transform: translateY(24px) rotateX(65deg); animation: introLetter .55s cubic-bezier(.2,.7,.2,1) forwards; }
+.intro-name span:nth-child(1) { animation-delay: 1.05s; } .intro-name span:nth-child(2) { animation-delay: 1.16s; } .intro-name span:nth-child(3) { animation-delay: 1.27s; } .intro-name span:nth-child(4) { animation-delay: 1.38s; } .intro-name span:nth-child(5) { animation-delay: 1.49s; } .intro-name span:nth-child(6) { animation-delay: 1.60s; } .intro-name span:nth-child(7) { animation-delay: 1.71s; } .intro-name span:nth-child(8) { animation-delay: 1.82s; } .intro-name span:nth-child(9) { animation-delay: 1.93s; }
+.intro-subtitle { max-width: 90vw; margin: 13px 0 0; color: #f4c8c9; font: 600 clamp(.65rem, 1.8vw, .88rem)/1.6 Inter, Arial, sans-serif; letter-spacing: clamp(2px, .55vw, 4px); opacity: 0; transform: translateY(12px); animation: introFadeUp .8s ease 2.35s forwards; }
+.intro-heartbeat { width: min(420px, 82vw); height: 55px; margin-top: 25px; opacity: 0; animation: introFadeUp .7s ease 2.75s forwards; }
+.intro-heartbeat svg { width: 100%; height: 100%; overflow: visible; }
+.intro-heartbeat path { fill: none; stroke: #ff3445; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 520; stroke-dashoffset: 520; filter: drop-shadow(0 0 6px rgba(255, 30, 50, .9)); animation: introTrace 2s ease-in-out 2.9s infinite; }
+.intro-tagline { margin: 13px 0 0; color: rgba(255,255,255,.7); font: 500 .68rem Inter, Arial, sans-serif; letter-spacing: 3px; opacity: 0; animation: introFadeUp .7s ease 3.1s forwards; }
+.intro-skip { position: absolute; bottom: 25px; color: rgba(255,255,255,.35); font: 500 .58rem Inter, Arial, sans-serif; letter-spacing: 3px; }
+.ygg-intro.is-leaving { opacity: 0; visibility: hidden; }
+@keyframes introLogoIn { to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes introLogoPulse { 50% { box-shadow: 0 0 48px rgba(220,24,35,.48), 0 0 105px rgba(220,24,35,.2); } }
+@keyframes introLetter { to { opacity: 1; transform: translateY(0) rotateX(0); } }
+@keyframes introFadeUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes introTrace { 0% { stroke-dashoffset: 520; opacity: .35; } 55%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes introGlow { to { transform: scale(1.35); opacity: .65; } }
+@keyframes introOrbit { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .intro-name { letter-spacing: .055em; } .intro-subtitle { letter-spacing: 2px; } }
+@media (prefers-reduced-motion: reduce) { .ygg-intro *, .ygg-intro::before, .ygg-intro::after { animation: none !important; } .intro-logo-wrap, .intro-name span, .intro-subtitle, .intro-heartbeat, .intro-tagline { opacity: 1; transform: none; } }
+
+
+/* ==========================================
+   YGGDRASIL - PREMIUM ANIMATED ROLE CARDS
+========================================== */
+
+.roles {
+    display: grid;
+    gap: 18px;
+    perspective: 1000px;
+}
+
+/* Main card design */
+.role {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    padding: 24px;
+
+    background: linear-gradient(
+        135deg,
+        #211416,
+        #351719,
+        #241416
+    );
+
+    color: #ffffff;
+    border: 1px solid rgba(255, 70, 70, 0.25);
+    border-radius: 20px;
+
+    cursor: pointer;
+    text-align: left;
+
+    transition:
+        transform 0.4s ease,
+        box-shadow 0.4s ease,
+        border-color 0.4s ease;
+
+    animation: roleAppear 0.8s ease backwards;
+}
+
+/* Entrance animation */
+.role:nth-child(1) {
+    animation-delay: 0.2s;
+}
+
+.role:nth-child(2) {
+    animation-delay: 0.4s;
+}
+
+.role:nth-child(3) {
+    animation-delay: 0.6s;
+}
+
+@keyframes roleAppear {
+    from {
+        opacity: 0;
+        transform: translateY(35px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Moving light effect */
+.role::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.08),
+        transparent
+    );
+
+    transform: skewX(-25deg);
+    transition: left 0.7s ease;
+    pointer-events: none;
+}
+
+.role:hover::before {
+    left: 150%;
+}
+
+/* Hover effect */
+.role:hover {
+    transform: translateY(-7px) scale(1.02);
+
+    border-color: #ff4545;
+
+    box-shadow:
+        0 12px 30px rgba(198, 40, 40, 0.25),
+        0 0 15px rgba(255, 50, 50, 0.15);
+}
+
+/* Icon container */
+.role__icon {
+    flex-shrink: 0;
+
+    width: 65px;
+    height: 65px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 18px;
+
+    background: rgba(229, 57, 53, 0.15);
+    color: #ff5252;
+
+    transition: 0.4s ease;
+}
+
+/* Floating icons */
+.role__icon svg {
+    width: 32px;
+    height: 32px;
+
+    animation: iconFloat 3s ease-in-out infinite;
+}
+
+@keyframes iconFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+/* Individual role icon colours */
+.role:nth-child(1) .role__icon {
+    color: #ff4444;
+    background: rgba(255, 50, 50, 0.15);
+}
+
+.role:nth-child(2) .role__icon {
+    color: #ff8585;
+    background: rgba(255, 100, 100, 0.15);
+}
+
+.role:nth-child(3) .role__icon {
+    color: #ffb4b4;
+    background: rgba(255, 150, 150, 0.15);
+}
+
+/* Role headings */
+.role__body strong {
+    color: #ffffff;
+    font-size: 1.2rem;
+    letter-spacing: 0.3px;
+}
+
+/* Description */
+.role__desc {
+    color: #d8bfc0;
+}
+
+/* List */
+.role__list {
+    color: #e7dada;
+}
+
+/* Selected card */
+.role[aria-checked="true"] {
+    transform: scale(1.03);
+
+    border: 2px solid #ff3838;
+
+    background: linear-gradient(
+        135deg,
+        #581719,
+        #321416
+    );
+
+    box-shadow:
+        0 0 15px rgba(255, 56, 56, 0.4),
+        0 0 35px rgba(255, 56, 56, 0.2);
+}
+
+/* Selected icon */
+.role[aria-checked="true"] .role__icon {
+    background: #c62828;
+    color: white;
+    transform: scale(1.08);
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    .role {
+        padding: 18px;
+        gap: 14px;
+    }
+
+    .role__icon {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .role,
+    .role__icon svg {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+/* YGGDRASIL BLOOD DROP TRANSITION */
+
+.blood-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: radial-gradient(circle, #b90025, #35000c 75%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    animation: bloodReveal 1.2s ease forwards;
+}
+
+.blood-transition .blood-drop {
+    width: 85px;
+    height: 85px;
+    background: linear-gradient(135deg, #ff3154, #8b001b);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 35px #ff1744;
+    animation: dropPulse 0.8s infinite alternate;
+}
+
+.blood-transition h2 {
+    color: white;
+    font-family: Arial, sans-serif;
+    margin-top: 35px;
+    letter-spacing: 4px;
+    animation: textGlow 1s infinite alternate;
+}
+
+@keyframes dropPulse {
+    from {
+        transform: rotate(-45deg) scale(0.8);
+    }
+    to {
+        transform: rotate(-45deg) scale(1.15);
+    }
+}
+
+@keyframes textGlow {
+    from {
+        opacity: 0.5;
+    }
+    to {
+        opacity: 1;
+        text-shadow: 0 0 15px red;
+    }
+}
+
+@keyframes bloodReveal {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Registration page entrance */
+
+body {
+    animation: registerEntrance 1s ease;
+}
+
+@keyframes registerEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+/* ===== YGGDRASIL BLOOD DROP TRANSITION ===== */
+
+.blood-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle at center, #c90032, #240008 75%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    animation: bloodAppear 0.5s ease forwards;
+}
+
+.blood-drop {
+    width: 85px;
+    height: 85px;
+    background: linear-gradient(135deg, #ff4165, #850019);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 40px #ff1744;
+    animation: bloodPulse 0.8s infinite alternate;
+}
+
+.blood-transition h2 {
+    color: white;
+    font-size: 30px;
+    letter-spacing: 5px;
+    margin-top: 35px;
+}
+
+.blood-transition p {
+    color: white;
+    letter-spacing: 3px;
+    font-size: 12px;
+}
+
+@keyframes bloodPulse {
+    from {
+        transform: rotate(-45deg) scale(0.8);
+    }
+    to {
+        transform: rotate(-45deg) scale(1.15);
+    }
+}
+
+@keyframes bloodAppear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+/* ==================================
+   BLOOD BANK TRANSITION
+================================== */
+
+.bank-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle, #164c65, #061722 80%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    animation: screenEnter 0.5s ease;
+}
+
+.bank-transition .transition-icon {
+    width: 110px;
+    height: 110px;
+    border: 3px solid #50dfff;
+    border-radius: 30px;
+    display: grid;
+    place-items: center;
+    font-size: 65px;
+    color: #50dfff;
+    box-shadow: 0 0 35px #00bfff;
+    animation: medicalPulse 1s infinite alternate;
+}
+
+.bank-transition h1 {
+    margin-top: 35px;
+    letter-spacing: 5px;
+    font-size: 30px;
+}
+
+.bank-transition p {
+    color: #8eeaff;
+    letter-spacing: 2px;
+}
+
+/* ==================================
+   REQUESTOR EMERGENCY TRANSITION
+================================== */
+
+.request-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle, #65091c, #170007 80%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    animation: screenEnter 0.5s ease;
+}
+
+.request-transition .transition-icon {
+    font-size: 100px;
+    color: #ff3155;
+    text-shadow: 0 0 30px #ff003c;
+    animation: heartbeat 0.8s infinite;
+}
+
+.request-transition h1 {
+    margin-top: 25px;
+    letter-spacing: 4px;
+    font-size: 28px;
+}
+
+.request-transition p {
+    color: #ff9aaa;
+    letter-spacing: 2px;
+}
+
+/* ==================================
+   COMMON ANIMATIONS
+================================== */
+
+.loading-line {
+    width: 180px;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    margin: 25px 0;
+    overflow: hidden;
+}
+
+.loading-line::after {
+    content: "";
+    display: block;
+    width: 50%;
+    height: 100%;
+    background: white;
+    animation: loading 1s infinite ease-in-out;
+}
+
+.bank-transition span,
+.request-transition span {
+    font-size: 11px;
+    letter-spacing: 3px;
+    opacity: 0.7;
+}
+
+@keyframes medicalPulse {
+    from {
+        transform: scale(0.9);
+        box-shadow: 0 0 15px #00bfff;
+    }
+    to {
+        transform: scale(1.1);
+        box-shadow: 0 0 45px #00d9ff;
+    }
+}
+
+@keyframes heartbeat {
+    0%, 100% {
+        transform: scale(1);
+    }
+    25% {
+        transform: scale(1.2);
+    }
+    45% {
+        transform: scale(1);
+    }
+    65% {
+        transform: scale(1.15);
+    }
+}
+
+@keyframes loading {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(200%);
+    }
+}
+
+@keyframes screenEnter {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+/* =========================================================
+   YGGDRASIL - DARK RED / BLACK GLASSMORPHISM HOMEPAGE THEME
+   Action: Paste at the very bottom of intro.css
+   (Preserves all intro & portal transition animations above)
+   ========================================================= */
+
+:root {
+  --bg: #070304 !important;
+  --card: rgba(24, 9, 12, 0.78) !important;
+  --ink: #f8ecec !important;
+  --muted: #c2a7a9 !important;
+  --line: rgba(255, 58, 70, 0.22) !important;
+  --red-900: #5c060c !important;
+  --red-800: #a10f1a !important;
+  --red-700: #e51d2e !important;
+  --red-500: #ff3b4a !important;
+  --red-100: rgba(255, 59, 74, 0.28) !important;
+  --red-50: rgba(229, 29, 46, 0.14) !important;
+  --shadow: 0 18px 45px -12px rgba(229, 29, 46, 0.35), 0 0 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% 12%, rgba(200, 16, 36, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(130, 8, 22, 0.24) 0%, transparent 50%),
+    linear-gradient(160deg, #050203 0%, #0d0406 55%, #060203 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--ink) !important;
+}
+
+/* Soft red ambient background blobs */
+.blob--a { background: rgba(229, 29, 46, 0.28) !important; filter: blur(95px) !important; opacity: 0.55 !important; }
+.blob--b { background: rgba(140, 10, 24, 0.32) !important; filter: blur(105px) !important; opacity: 0.5 !important; }
+.drop { background: #ff2f42 !important; box-shadow: 0 0 12px rgba(255, 47, 66, 0.55); opacity: 0.28 !important; }
+.watermark { color: #ff2f42 !important; opacity: 0.04 !important; }
+
+/* Sticky glass navigation bar */
+.nav {
+  background: rgba(10, 4, 6, 0.78) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-bottom: 1px solid rgba(255, 59, 74, 0.18) !important;
+}
+.brand {
+  color: #ff4554 !important;
+  text-shadow: 0 0 18px rgba(255, 59, 74, 0.45);
+}
+.nav__links a { color: #cbb2b4 !important; transition: color 0.25s ease, border-color 0.25s ease; }
+.nav__links a:hover,
+.nav__links a.is-active {
+  color: #ffffff !important;
+  border-color: #ff3b4a !important;
+  text-shadow: 0 0 12px rgba(255, 59, 74, 0.5);
+}
+
+/* Hero text glow */
+.hero__title {
+  color: #ffffff !important;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+}
+.hero__title span {
+  background: linear-gradient(90deg, #ff6b77, #ff1e35, #ff7a85);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 30, 53, 0.4));
+}
+.hero__text { color: #d0b8ba !important; }
+
+/* ECG pulse line */
+.pulse__ghost { stroke: rgba(255, 59, 74, 0.18) !important; }
+.pulse__line { stroke: #ff3b4a !important; filter: drop-shadow(0 0 8px rgba(255, 59, 74, 0.85)) !important; }
+
+/* Buttons */
+.btn {
+  background: linear-gradient(135deg, #e51d2e 0%, #9b0b18 100%) !important;
+  border-color: rgba(255, 95, 108, 0.4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(229, 29, 46, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease !important;
+}
+.btn:hover {
+  transform: translateY(-2px) !important;
+  filter: brightness(1.08);
+  box-shadow: 0 12px 32px rgba(229, 29, 46, 0.5), 0 0 22px rgba(255, 59, 74, 0.3) !important;
+}
+.btn--ghost {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #ffd5d8 !important;
+  border: 1px solid rgba(255, 59, 74, 0.38) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(10px);
+}
+.btn--ghost:hover {
+  background: rgba(229, 29, 46, 0.18) !important;
+  border-color: #ff3b4a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(255, 59, 74, 0.22) !important;
+}
+
+/* Section headings */
+.section__head h2 { color: #ffffff !important; }
+.section__head p { color: #c2a7a9 !important; }
+
+/* Glassmorphism Auth / Login Card */
+.card {
+  background: linear-gradient(155deg, rgba(32, 11, 15, 0.84), rgba(14, 5, 7, 0.88)) !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(255, 59, 74, 0.28) !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.72),
+    0 0 32px rgba(229, 29, 46, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.card__head h3 { color: #ffffff !important; }
+.card__head p,
+.card__foot { color: #c6adb0 !important; }
+.link { color: #ff5b69 !important; text-decoration: none; }
+.link:hover { text-decoration: underline; color: #ff8590 !important; }
+
+/* Form inputs */
+label { color: #eedfdf !important; }
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+  background: rgba(8, 3, 5, 0.82) !important;
+  border: 1px solid rgba(255, 59, 74, 0.26) !important;
+  color: #ffffff !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
+}
+input::placeholder { color: #8c7275 !important; }
+input:focus {
+  background: rgba(14, 5, 7, 0.96) !important;
+  border-color: #ff3b4a !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 74, 0.2), 0 0 18px rgba(255, 59, 74, 0.22) !important;
+}
+.toggle { color: #ff6976 !important; }
+.divider { color: #a98e91 !important; }
+.divider::before,
+.divider::after { background: rgba(255, 59, 74, 0.22) !important; }
+
+.alert {
+  background: rgba(229, 29, 46, 0.14) !important;
+  border-color: rgba(255, 59, 74, 0.4) !important;
+  color: #ffd5d8 !important;
+}
+
+.user {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 59, 74, 0.24) !important;
+}
+
+/* Leaflet map & blood bank list */
+#map {
+  border: 1px solid rgba(255, 59, 74, 0.28) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65), 0 0 24px rgba(229, 29, 46, 0.12) !important;
+}
+.bank,
+.bank-empty {
+  background: rgba(24, 9, 12, 0.78) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 59, 74, 0.2) !important;
+  color: #f4e6e6 !important;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+.bank:hover {
+  transform: translateY(-2px);
+  border-color: #ff3b4a !important;
+  box-shadow: 0 8px 24px rgba(229, 29, 46, 0.22);
+}
+.bank__dist b { color: #ff5563 !important; }
+
+/* Scroll progress bar, back-to-top button, footer */
+.progress {
+  background: linear-gradient(90deg, #a10f1a, #ff3b4a) !important;
+  box-shadow: 0 0 10px rgba(255, 59, 74, 0.7);
+}
+.to-top {
+  background: linear-gradient(135deg, #e51d2e, #9b0b18) !important;
+  box-shadow: 0 8px 22px rgba(229, 29, 46, 0.4) !important;
+}
+.foot {
+  border-top: 1px solid rgba(255, 59, 74, 0.18) !important;
+  color: #b49a9c !important;
+}
+
+/* Custom dark red scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #070304; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #e51d2e, #5c060c);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover { background: #ff3b4a; }
+/* YGGDRASIL - Obsidian Glass & Crimson Glow
+   Link LAST in <head> on register.html and blood-bank.html,
+   and add class="obsidian" to <body>. */
+
+body.obsidian {
+  --crimson: #ff3b4a;
+  --crimson-deep: #9b0b18;
+  --glass: rgba(28, 12, 17, .62);
+  --edge: rgba(255, 70, 85, .28);
+  --text: #fff5f5;
+  --soft: #c9b0b3;
+  color: var(--text) !important;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(200, 16, 40, .30), transparent 45%),
+    radial-gradient(ellipse at 90% 90%, rgba(130, 8, 25, .28), transparent 50%),
+    #070405 !important;
+  background-attachment: fixed !important;
+}
+/* The page animation in intro.css uses transform, which can unstick fixed bars */
+body.obsidian { animation: none !important; }
+
+body.obsidian h1, body.obsidian h2, body.obsidian h3 { color: var(--text) !important; }
+body.obsidian h1 { text-shadow: 0 0 28px rgba(255, 59, 74, .35); }
+body.obsidian p { color: var(--soft); }
+body.obsidian label { color: #f3e2e3 !important; font-weight: 600; }
+
+/* ---------- Glass cards: forms, plus anything you tag ob-card ---------- */
+body.obsidian form,
+body.obsidian .ob-card {
+  background: linear-gradient(155deg, var(--glass), rgba(12, 5, 7, .78)) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--edge) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6), 0 0 34px rgba(229, 29, 46, .16),
+              inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+/* Avoid a card inside a card */
+body.obsidian .ob-card form {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- Inputs ---------- */
+body.obsidian input:not([type="checkbox"]):not([type="radio"]),
+body.obsidian select,
+body.obsidian textarea {
+  min-height: 46px;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, .045) !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+body.obsidian input::placeholder,
+body.obsidian textarea::placeholder { color: #9d8588 !important; }
+body.obsidian input:focus,
+body.obsidian select:focus,
+body.obsidian textarea:focus {
+  outline: none;
+  background-color: rgba(255, 59, 74, .08) !important;
+  border-color: var(--crimson) !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 74, .22), 0 0 20px rgba(255, 59, 74, .35) !important;
+}
+body.obsidian input[readonly], body.obsidian input:disabled { color: var(--soft) !important; }
+body.obsidian select option { background: #1a0b0e; color: #fff; }
+body.obsidian input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--crimson); }
+
+/* ---------- Buttons ---------- */
+/* Outlined: location, sign out, load, register new, forget */
+body.obsidian button:not([type="submit"]):not([data-role]):not(.ob-role):not(nav *):not(aside *) {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .03) !important;
+  border: 1px solid rgba(255, 59, 74, .55) !important;
+  color: #ffd5d8 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background-color .2s, box-shadow .2s, transform .2s;
+}
+body.obsidian button:not([type="submit"]):not([data-role]):not(.ob-role):not(nav *):not(aside *):hover {
+  background: rgba(229, 29, 46, .2) !important;
+  box-shadow: 0 0 18px rgba(255, 59, 74, .35) !important;
+}
+/* Glowing call to action */
+body.obsidian button[type="submit"],
+body.obsidian .ob-cta {
+  min-height: 52px;
+  padding: 0 28px;
+  border: 1px solid rgba(255, 130, 140, .45) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #ee2436, var(--crimson-deep)) !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(229, 29, 46, .45), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  cursor: pointer;
+  transition: box-shadow .2s, transform .2s;
+}
+body.obsidian button[type="submit"]:hover,
+body.obsidian .ob-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(255, 59, 74, .65) !important; }
+body.obsidian button:disabled { opacity: .6; cursor: progress; transform: none; }
+body.obsidian button:focus-visible { outline: 3px solid var(--crimson); outline-offset: 3px; }
+
+/* ---------- Role tabs ---------- */
+body.obsidian [data-role]:not(body),
+body.obsidian .ob-role {
+  background: var(--glass) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  border-radius: 14px !important;
+  color: var(--text) !important;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+body.obsidian [data-role]:not(body):hover,
+body.obsidian .ob-role:hover { border-color: var(--edge) !important; transform: translateY(-2px); }
+body.obsidian [data-role][aria-checked="true"],
+body.obsidian [data-role][aria-selected="true"],
+body.obsidian [data-role][aria-pressed="true"],
+body.obsidian [data-role].active,
+body.obsidian .ob-role.active {
+  background: linear-gradient(150deg, rgba(150, 14, 30, .65), rgba(45, 10, 16, .75)) !important;
+  border-color: var(--crimson) !important;
+  box-shadow: 0 0 24px rgba(255, 59, 74, .45), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+
+/* ---------- Steps and status badges (add these classes) ---------- */
+body.obsidian .ob-step-dot,
+body.obsidian .ob-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--crimson-deep);
+  border: 1px solid var(--crimson);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 59, 74, .7);
+}
+
+@media (max-width: 600px) {
+  body.obsidian button[type="submit"], body.obsidian .ob-cta { width: 100%; }
+  body.obsidian input:not([type="checkbox"]):not([type="radio"]),
+  body.obsidian select { width: 100%; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.obsidian * { transition: none !important; }
+}
+
+/* ========== Title artwork ==========
+   Add ob-donor, ob-request or ob-bank to the matching profile form. */
+
+/* Yggdrasil: the world tree behind every page */
+body.obsidian::before {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  right: -4vw; bottom: -2vh; width: min(70vw, 620px); aspect-ratio: 1; opacity: .13;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%20200%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M100%20190V95M100%20140L65%20105V75M65%20105L35%2095M100%20120L140%2090V60M140%2090L170%2082M100%2095V40M100%2070L80%2045M100%2062L122%2038M100%20188C80%20185%2065%20192%2045%20196M100%20188c20-3%2035%204%2055%208%27/%3E%3Cg%20fill%3D%27%23ff3b4a%27%3E%3Ccircle%20cx%3D%2765%27%20cy%3D%2770%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2793%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%27140%27%20cy%3D%2754%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%27175%27%20cy%3D%2780%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%27100%27%20cy%3D%2733%27%20r%3D%278%27/%3E%3Ccircle%20cx%3D%2777%27%20cy%3D%2740%27%20r%3D%276%27/%3E%3Ccircle%20cx%3D%27125%27%20cy%3D%2733%27%20r%3D%276%27/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+body.obsidian .ob-donor::before,
+body.obsidian .ob-request::before,
+body.obsidian .ob-bank::before {
+  display: block; flex: none; box-sizing: border-box; min-height: 92px; margin-bottom: 14px;
+  padding: 30px 16px 30px 100px; border-radius: 16px; border: 1px solid var(--edge);
+  color: #fff; font-weight: 700; font-size: 1.05rem; line-height: 1.6;
+}
+body.obsidian .ob-donor::before {
+  content: "One drop, one life";
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M32%205C22%2019%2013%2029%2013%2040a19%2019%200%200%200%2038%200C51%2029%2042%2019%2032%205Z%27/%3E%3Cpath%20d%3D%27M32%2049c-14-8-9-20%200-12%209-8%2014%204%200%2012Z%27/%3E%3C/svg%3E") 20px center / 60px no-repeat, linear-gradient(120deg, #7a0c1c, #1d070b);
+}
+body.obsidian .ob-request::before {
+  content: "Urgent help, close by";
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2034h13l6-18%2010%2036%208-26%205%208h14%27/%3E%3C/svg%3E") 20px center / 62px no-repeat, linear-gradient(120deg, #8a2408, #1d070b);
+}
+body.obsidian .ob-bank::before {
+  content: "Every unit, safely stored";
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M24%206h16M28%206v8M36%206v8M17%2014h30v30a8%208%200%200%201-8%208H25a8%208%200%200%201-8-8zM32%2052v9M32%2024v18M23%2033h18%27/%3E%3C/svg%3E") 20px center / 60px no-repeat, linear-gradient(120deg, #5a0a2e, #14070d);
+}
+
+/* ========== Role accents and richer banners ========== */
+body.obsidian .ob-donor   { --a:#ff3b5c; --b:#a80726; }
+body.obsidian .ob-request { --a:#ff8a2a; --b:#a93a00; }
+body.obsidian .ob-bank    { --a:#e0489e; --b:#7c0f55; }
+
+body.obsidian form.ob-donor, body.obsidian form.ob-request, body.obsidian form.ob-bank,
+body.obsidian .ob-card.ob-donor, body.obsidian .ob-card.ob-request, body.obsidian .ob-card.ob-bank {
+  border-color: color-mix(in srgb, var(--a) 55%, transparent) !important;
+  border-top: 4px solid var(--a) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 48px color-mix(in srgb, var(--a) 28%, transparent) !important;
+}
+body.obsidian .ob-donor::before, body.obsidian .ob-request::before, body.obsidian .ob-bank::before {
+  white-space: pre-line; min-height: 136px; padding: 36px 16px 36px 128px; line-height: 1.55;
+  font-size: 1.3rem; border-color: var(--a); background-size: 88px, auto, auto; background-position: 22px center, center, center;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.35), 0 8px 28px color-mix(in srgb, var(--a) 35%, transparent);
+}
+body.obsidian .ob-donor::before   { content: "One drop, one life\A Become someone's lifeline"; }
+body.obsidian .ob-request::before { content: "Urgent help, close by\A Find blood for your patient"; }
+body.obsidian .ob-bank::before    { content: "Every unit counts\A Store, share and save lives"; }
+
+body.obsidian .ob-donor::before, body.obsidian .ob-request::before, body.obsidian .ob-bank::before { background-color: var(--b); }
+
+body.obsidian .ob-donor h2, body.obsidian .ob-request h2, body.obsidian .ob-bank h2 {
+  padding-left: 12px; border-left: 4px solid var(--a);
+}
+body.obsidian .ob-donor input:focus, body.obsidian .ob-request input:focus, body.obsidian .ob-bank input:focus,
+body.obsidian .ob-donor select:focus, body.obsidian .ob-request select:focus, body.obsidian .ob-bank select:focus {
+  border-color: var(--a) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 28%, transparent), 0 0 20px color-mix(in srgb, var(--a) 40%, transparent) !important;
+}
+body.obsidian .ob-donor button[type="submit"], body.obsidian .ob-request button[type="submit"], body.obsidian .ob-bank button[type="submit"] {
+  background: linear-gradient(135deg, var(--a), var(--b)) !important;
+  border-color: var(--a) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 50%, transparent) !important;
+  font-size: 1.05rem;
+}
+/* ===== END INLINE DEPENDENCY: intro.css ===== */
+
+
+/* ===== BEGIN INLINE DEPENDENCY: obsidian.css ===== */
+/* =====================================================================
+   YGGDRASIL — Smart Blood Donor Coordination System
+   File: obsidian.css
+   Theme: Obsidian Glass & Crimson Glow
+   Applies to: register.html & blood-bank.html
+   ===================================================================== */
+500;600;700&family=Poppins:wght@600;700;800&display=swap');
+
+/* ── Theme Tokens (overrides light & prefers-color-scheme: dark) ── */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --bg: #070405 !important;
+  --card: rgba(20, 10, 13, 0.72) !important;
+  --ink: #f8eff0 !important;
+  --muted: #bba3a6 !important;
+  --line: rgba(255, 59, 92, 0.22) !important;
+
+  --red-900: #4d0714 !important;
+  --red-800: #a0142f !important;
+  --red-700: #ff3b5c !important;
+  --red-500: #ff3b5c !important;
+  --red-100: rgba(255, 59, 92, 0.28) !important;
+  --red-50: rgba(255, 59, 92, 0.12) !important;
+
+  /* Role accent tokens */
+  --donor: #ff3b5c;
+  --donor-soft: rgba(255, 59, 92, 0.14);
+  --donor-glow: rgba(255, 59, 92, 0.42);
+
+  --requestor: #ff8a2a;
+  --requestor-soft: rgba(255, 138, 42, 0.14);
+  --requestor-glow: rgba(255, 138, 42, 0.42);
+
+  --bank: #e0489e;
+  --bank-soft: rgba(224, 72, 158, 0.14);
+  --bank-glow: rgba(224, 72, 158, 0.42);
+
+  --glass-bg: rgba(18, 9, 12, 0.72);
+  --glass-border: rgba(255, 59, 92, 0.24);
+  --glass-shadow: 0 22px 55px -16px rgba(0, 0, 0, 0.8), 0 0 32px rgba(255, 59, 92, 0.12);
+  --input-bg: rgba(255, 255, 255, 0.045);
+  --input-border: rgba(255, 255, 255, 0.14);
+
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --r: 20px !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070405 !important;
+    --card: rgba(20, 10, 13, 0.72) !important;
+    --ink: #f8eff0 !important;
+    --muted: #bba3a6 !important;
+    --line: rgba(255, 59, 92, 0.22) !important;
+    --red-50: rgba(255, 59, 92, 0.12) !important;
+  }
+}
+
+/* ── Base & Near-Black Background with Crimson Radial Glows ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+  background-color: #070405 !important;
+  background-image:
+    radial-gradient(ellipse 60% 48% at 12% 8%, rgba(255, 59, 92, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 44% at 88% 82%, rgba(190, 20, 58, 0.16) 0%, transparent 68%),
+    radial-gradient(ellipse 40% 35% at 50% 0%, rgba(255, 59, 92, 0.09) 0%, transparent 60%) !important;
+  background-attachment: fixed !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Faint Yggdrasil World Tree watermark in bottom-right corner */
+body::after {
+  content: "";
+  position: fixed;
+  right: -40px;
+  bottom: -30px;
+  width: min(46vw, 440px);
+  height: min(46vw, 440px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.09;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%23ff3b5c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M120 225 V115'/%3E%3Cpath d='M120 190 C95 196 72 208 48 228'/%3E%3Cpath d='M120 190 C145 196 168 208 192 228'/%3E%3Cpath d='M120 205 C104 212 90 222 76 234'/%3E%3Cpath d='M120 205 C136 212 150 222 164 234'/%3E%3Cpath d='M120 140 C92 128 66 108 44 82'/%3E%3Cpath d='M120 140 C148 128 174 108 196 82'/%3E%3Cpath d='M120 120 C96 98 78 72 68 42'/%3E%3Cpath d='M120 120 C144 98 162 72 172 42'/%3E%3Cpath d='M120 115 C112 80 114 48 120 22'/%3E%3Ccircle cx='120' cy='76' r='54' stroke-dasharray='4 8' stroke-width='1.4' opacity='0.7'/%3E%3Ccircle cx='44' cy='82' r='4' fill='%23ff3b5c'/%3E%3Ccircle cx='196' cy='82' r='4' fill='%23ff3b5c'/%3E%3Ccircle cx='68' cy='42' r='3.5' fill='%23ff3b5c'/%3E%3Ccircle cx='172' cy='42' r='3.5' fill='%23ff3b5c'/%3E%3Ccircle cx='120' cy='22' r='4.5' fill='%23ff3b5c'/%3E%3C/svg%3E");
+}
+
+/* Keep main UI above the tree watermark */
+body > *,
+main,
+header,
+nav,
+section,
+.side,
+.wrap,
+.container {
+  position: relative;
+  z-index: 1;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head) !important;
+  color: #ffffff !important;
+  letter-spacing: -0.015em;
+}
+
+p, .muted, small {
+  color: var(--muted) !important;
+}
+
+a {
+  color: #ff6b86;
+}
+
+/* ── Glass Cards (.reg__card, .box) ── */
+.reg__card,
+.box {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  padding: clamp(20px, 3vw, 32px) !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.reg__card:hover,
+.box:hover {
+  border-color: rgba(255, 59, 92, 0.38) !important;
+}
+
+/* ── Role Tabs (.role__box) ── */
+.role__box {
+  background: rgba(255, 255, 255, 0.03) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  color: var(--ink) !important;
+  padding: 14px 16px !important;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
+}
+
+.role__box:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 59, 92, 0.45) !important;
+  background: rgba(255, 59, 92, 0.08) !important;
+}
+
+/* Active Role Tab Glow */
+.role__box.is-active,
+.role__box.active,
+.role__box[aria-selected="true"],
+.role__box[aria-checked="true"],
+.role__box[data-active="true"] {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.22), rgba(140, 12, 36, 0.18)) !important;
+  border: 1.5px solid #ff3b5c !important;
+  box-shadow: 0 0 22px rgba(255, 59, 92, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+/* ── Progress Steps (.reg__steps) ── */
+.reg__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 22px !important;
+}
+
+.reg__steps > *,
+.reg__steps li,
+.reg__steps .step {
+  color: var(--muted) !important;
+  font-weight: 500;
+  transition: color 0.25s ease, text-shadow 0.25s ease !important;
+}
+
+.reg__steps .is-active,
+.reg__steps .active,
+.reg__steps [aria-current="step"] {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  text-shadow: 0 0 14px rgba(255, 59, 92, 0.65);
+}
+
+.reg__steps .is-active span,
+.reg__steps .active span,
+.reg__steps [aria-current="step"] span,
+.reg__steps .is-active b,
+.reg__steps .active b {
+  background: linear-gradient(135deg, #ff3b5c, #c41236) !important;
+  color: #ffffff !important;
+  border-color: #ff3b5c !important;
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.6) !important;
+}
+
+/* ── Blood Bank Portal Top Bar (.banner) & Sidebar (.side) ── */
+.banner {
+  background: linear-gradient(135deg, rgba(28, 10, 20, 0.84), rgba(14, 7, 12, 0.88)) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(224, 72, 158, 0.34) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 16px 42px -12px rgba(0, 0, 0, 0.78), 0 0 28px rgba(224, 72, 158, 0.14) !important;
+  color: var(--ink) !important;
+}
+
+.side {
+  background: rgba(14, 7, 10, 0.82) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 59, 92, 0.2) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65) !important;
+}
+
+.side a,
+.side button {
+  color: #cbb5b8 !important;
+  border-radius: 12px !important;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.side a:hover,
+.side button:hover,
+.side a.is-active,
+.side a.active,
+.side button.is-active,
+.side button.active {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.24), rgba(224, 72, 158, 0.18)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.28) !important;
+}
+
+/* ── Role-Specific Banners (injected cleanly at top of each form) ── */
+#form-donor::before,
+#form-requestor::before,
+#form-blood_bank::before,
+#registerForm::before {
+  display: block;
+  white-space: pre-line;
+  padding: 16px 18px 16px 68px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  font-family: var(--font-head);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #ffffff;
+  background-repeat: no-repeat;
+  background-position: 16px center;
+  background-size: 38px 38px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Donor Banner — Crimson (#ff3b5c), drop with heart */
+#form-donor::before {
+  content: "One drop, one life\ABecome someone's lifeline";
+  border: 1px solid rgba(255, 59, 92, 0.42);
+  box-shadow: 0 0 24px rgba(255, 59, 92, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--donor-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4C14.2 12.2 8 18.4 8 25a12 12 0 0 0 24 0c0-6.6-6.2-12.8-12-21Z' fill='%23ff3b5c' fill-opacity='0.22' stroke='%23ff3b5c' stroke-width='2.2'/%3E%3Cpath d='M20 30.2s-5.2-3.1-5.2-6.7c0-1.9 1.5-3.2 3.1-3.2 1 0 1.7.5 2.1 1.2.4-.7 1.1-1.2 2.1-1.2 1.6 0 3.1 1.3 3.1 3.2 0 3.6-5.2 6.7-5.2 6.7Z' fill='%23ff3b5c'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(255, 59, 92, 0.2), rgba(255, 59, 92, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* Requestor Banner — Orange (#ff8a2a), heartbeat line */
+#form-requestor::before {
+  content: "Urgent help, close by\AFind blood for your patient";
+  border: 1px solid rgba(255, 138, 42, 0.44);
+  box-shadow: 0 0 24px rgba(255, 138, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--requestor-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%23ff8a2a' fill-opacity='0.16' stroke='%23ff8a2a' stroke-width='1.8'/%3E%3Cpath d='M6 21h6l3-8 4 15 4-11 2.5 4H34' stroke='%23ff8a2a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(255, 138, 42, 0.2), rgba(255, 138, 42, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* Blood Bank Banner — Magenta (#e0489e), blood bag */
+#form-blood_bank::before,
+#registerForm::before {
+  content: "Every unit counts\AStore, share and save lives";
+  border: 1px solid rgba(224, 72, 158, 0.44);
+  box-shadow: 0 0 24px rgba(224, 72, 158, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--bank-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='11' y='9' width='18' height='22' rx='4' fill='%23e0489e' fill-opacity='0.2' stroke='%23e0489e' stroke-width='2.2'/%3E%3Cpath d='M16 9V6h8v3M20 31v5M16 36h8' stroke='%23e0489e' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M20 15c-2.2 2.9-4 4.8-4 7a4 4 0 0 0 8 0c0-2.2-1.8-4.1-4-7Z' fill='%23e0489e'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(224, 72, 158, 0.2), rgba(224, 72, 158, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* ── Glass Inputs, Selects & Textareas ── */
+label {
+  color: #f0dfe1 !important;
+  font-weight: 500 !important;
+  font-size: 0.9rem !important;
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px !important;
+  background: var(--input-bg) !important;
+  border: 1px solid var(--input-border) !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.95rem !important;
+  outline: none !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(255, 255, 255, 0.38) !important;
+}
+
+select option {
+  background: #14080b;
+  color: #ffffff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  background: rgba(255, 255, 255, 0.075) !important;
+  border-color: #ff3b5c !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.24), 0 0 18px rgba(255, 59, 92, 0.22) !important;
+}
+
+/* Role-tinted focus rings */
+#form-requestor input:focus,
+#form-requestor select:focus,
+#form-requestor textarea:focus {
+  border-color: var(--requestor) !important;
+  box-shadow: 0 0 0 3px rgba(255, 138, 42, 0.24), 0 0 18px rgba(255, 138, 42, 0.2) !important;
+}
+
+#form-blood_bank input:focus,
+#form-blood_bank select:focus,
+#form-blood_bank textarea:focus,
+#registerForm input:focus,
+#registerForm select:focus,
+#registerForm textarea:focus {
+  border-color: var(--bank) !important;
+  box-shadow: 0 0 0 3px rgba(224, 72, 158, 0.24), 0 0 18px rgba(224, 72, 158, 0.2) !important;
+}
+
+/* Checkboxes */
+input[type="checkbox"] {
+  accent-color: #ff3b5c;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+#registerForm input[type="checkbox"],
+#form-blood_bank input[type="checkbox"] {
+  accent-color: var(--bank);
+}
+
+/* ── Pill Buttons (Gradient Main + Outlined Secondary) ── */
+button,
+.btn,
+input[type="submit"] {
+  border-radius: 999px !important;
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.015em;
+  transition: transform 0.18s ease, box-shadow 0.24s ease, filter 0.2s ease, background 0.2s ease, border-color 0.2s ease !important;
+  cursor: pointer;
+}
+
+/* Main gradient pill buttons */
+.btn,
+button[type="submit"],
+input[type="submit"],
+.btn--primary {
+  background: linear-gradient(135deg, #ff3b5c 0%, #c01032 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 130, 150, 0.38) !important;
+  box-shadow: 0 8px 26px rgba(255, 59, 92, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.btn:hover,
+button[type="submit"]:hover,
+input[type="submit"]:hover,
+.btn--primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow: 0 12px 32px rgba(255, 59, 92, 0.52), 0 0 20px rgba(255, 59, 92, 0.3) !important;
+}
+
+/* Role-tinted main submit buttons */
+#form-requestor button[type="submit"],
+#form-requestor .btn:not(.btn--ghost):not(.btn--outline) {
+  background: linear-gradient(135deg, #ff8a2a 0%, #c95206 100%) !important;
+  border-color: rgba(255, 185, 120, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(255, 138, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+#form-blood_bank button[type="submit"],
+#registerForm button[type="submit"] {
+  background: linear-gradient(135deg, #e0489e 0%, #981865 100%) !important;
+  border-color: rgba(245, 150, 205, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(224, 72, 158, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Outlined pill secondary buttons */
+.btn--ghost,
+.btn--outline,
+button[type="button"]:not(.btn--primary):not(.role__box) {
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: #ffdce3 !important;
+  border: 1px solid rgba(255, 59, 92, 0.45) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(8px);
+}
+
+.btn--ghost:hover,
+.btn--outline:hover,
+button[type="button"]:not(.btn--primary):not(.role__box):hover {
+  background: rgba(255, 59, 92, 0.16) !important;
+  border-color: #ff3b5c !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(255, 59, 92, 0.25) !important;
+  transform: translateY(-1px);
+}
+
+/* ── Custom Dark Scrollbar ── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070405;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff3b5c, #5c0b1d);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ff3b5c;
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  body::after {
+    width: 240px;
+    height: 240px;
+    right: -25px;
+    bottom: -20px;
+    opacity: 0.07;
+  }
+
+  .reg__card,
+  .box,
+  .banner,
+  .side {
+    border-radius: 16px !important;
+    padding: 18px !important;
+  }
+
+  #form-donor::before,
+  #form-requestor::before,
+  #form-blood_bank::before,
+  #registerForm::before {
+    font-size: 0.9rem;
+    padding: 14px 14px 14px 60px;
+    background-size: 32px 32px, cover;
+    background-position: 14px center, center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+  }
+}
+/* ===== END INLINE DEPENDENCY: obsidian.css ===== */
+</style>
 </head>
 <body>
   <div class="bg" aria-hidden="true">
@@ -489,7 +2180,7 @@ body:not(.has-bank) .needs-bank .work { opacity: .45; pointer-events: none; user
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, where, limit, serverTimestamp,
+  getFirestore, collection, doc, getDoc, getDocs, addDoc, deleteDoc, updateDoc, query, where, limit, serverTimestamp, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./js/firebase-config.js";
 
@@ -538,6 +2229,203 @@ const configured = !String(firebaseConfig.apiKey || "").startsWith("YOUR_");
 const app = configured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
+
+/* ================= YGGDRASIL NOTIFICATION CONTROLLER =================
+   Shared verbatim by donor, blood-bank and requestor portals.
+   Firestore notification schema:
+   { recipientUid?, roleTarget?, title, body, category, type, data?,
+     isRead:false, createdAt:serverTimestamp(), actorUid? }
+*/
+const YGG_NOTIFICATION_ROLE = "requestor";
+const YGG_NOTIFICATION_CATEGORIES = ["all", "camps", "quests", "requests"];
+const yggNotifState = { uid: null, role: YGG_NOTIFICATION_ROLE, items: new Map(), unsubs: [], initialised: false, activeTab: "all", seen: new Set(), readySources: new Set() };
+
+function yggNotifToast(title, body) {
+  let host = document.getElementById("ygg-notif-toasts");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "ygg-notif-toasts";
+    host.className = "ygg-notif-toasts";
+    host.setAttribute("aria-live", "polite");
+    document.body.appendChild(host);
+  }
+  const el = document.createElement("div");
+  el.className = "ygg-notif-toast";
+  const strong = document.createElement("strong");
+  strong.textContent = title || "Yggdrasil update";
+  const msg = document.createElement("span");
+  msg.textContent = body || "";
+  el.append(strong, msg); host.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("is-visible"));
+  setTimeout(() => { el.classList.remove("is-visible"); setTimeout(() => el.remove(), 250); }, 5200);
+}
+
+function yggNotifRender() {
+  const host = document.getElementById("ygg-notif-list");
+  const badge = document.getElementById("ygg-notif-count");
+  if (!host || !badge) return;
+  const all = [...yggNotifState.items.values()].sort((a,b) => {
+    const da = a.createdAt?.toDate?.() || new Date(a.createdAt || 0);
+    const dbb = b.createdAt?.toDate?.() || new Date(b.createdAt || 0);
+    return dbb - da;
+  });
+  const unread = all.filter(n => !n.isRead && !n.readAt).length;
+  badge.textContent = unread > 99 ? "99+" : String(unread);
+  badge.hidden = unread === 0;
+  const visible = all.filter(n => yggNotifState.activeTab === "all" || (n.category || "requests") === yggNotifState.activeTab);
+  host.replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement("p"); empty.className = "ygg-notif-empty"; empty.textContent = "You're all caught up."; host.appendChild(empty); return;
+  }
+  for (const n of visible) {
+    const item = document.createElement("article"); item.className = "ygg-notif-item" + ((!n.isRead && !n.readAt) ? " is-unread" : "");
+    const heading = document.createElement("strong"); heading.textContent = n.title || "Yggdrasil update";
+    const body = document.createElement("p"); body.textContent = n.body || "";
+    const meta = document.createElement("small"); meta.textContent = (n.category || "updates") + (n.createdAt?.toDate ? " · " + n.createdAt.toDate().toLocaleString() : "");
+    item.append(heading, body, meta);
+    item.addEventListener("click", async () => {
+      if (n.isRead || n.readAt) return;
+      try { await updateDoc(doc(db, "notifications", n.id), { isRead: true, readAt: serverTimestamp() }); }
+      catch (e) { console.warn("Could not mark notification read", e); }
+    });
+    host.appendChild(item);
+  }
+}
+
+function yggNotifMount() {
+  if (document.getElementById("ygg-notif-root")) return;
+  const root = document.createElement("div");
+  root.id = "ygg-notif-root"; root.className = "ygg-notif-root";
+  root.innerHTML = `
+    <button type="button" class="ygg-notif-bell" id="ygg-notif-bell" aria-label="Open notifications" aria-expanded="false">
+      <span aria-hidden="true">♧</span><b id="ygg-notif-count" hidden>0</b>
+    </button>
+    <section class="ygg-notif-panel" id="ygg-notif-panel" hidden aria-label="Notifications">
+      <header class="ygg-notif-panel-head"><strong>Notifications</strong><button type="button" id="ygg-notif-close" aria-label="Close">×</button></header>
+      <div class="ygg-notif-actions"><button type="button" id="ygg-notif-enable">Enable Mobile Alerts</button><button type="button" id="ygg-notif-readall">Mark All Read</button></div>
+      <nav class="ygg-notif-tabs" aria-label="Filter notifications">
+        <button type="button" data-ygg-tab="all" aria-pressed="true">All</button>
+        <button type="button" data-ygg-tab="camps" aria-pressed="false">Camps</button>
+        <button type="button" data-ygg-tab="quests" aria-pressed="false">Quests</button>
+        <button type="button" data-ygg-tab="requests" aria-pressed="false">Requests</button>
+      </nav><div id="ygg-notif-list" class="ygg-notif-list"></div>
+    </section>`;
+  const navRight = document.querySelector("header .nav__right") || document.querySelector("header");
+  navRight?.prepend(root);
+  document.getElementById("ygg-notif-bell").addEventListener("click", () => {
+    const panel = document.getElementById("ygg-notif-panel"); panel.hidden = !panel.hidden;
+    document.getElementById("ygg-notif-bell").setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  document.getElementById("ygg-notif-close").addEventListener("click", () => { document.getElementById("ygg-notif-panel").hidden = true; });
+  document.getElementById("ygg-notif-readall").addEventListener("click", yggNotifMarkAllRead);
+  document.getElementById("ygg-notif-enable").addEventListener("click", yggEnableMobileAlerts);
+  root.querySelectorAll("[data-ygg-tab]").forEach(btn => btn.addEventListener("click", () => {
+    yggNotifState.activeTab = btn.dataset.yggTab;
+    root.querySelectorAll("[data-ygg-tab]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    yggNotifRender();
+  }));
+}
+
+async function yggNotifMarkAllRead() {
+  const pending = [...yggNotifState.items.values()].filter(n => !n.isRead && !n.readAt);
+  // Chunk writes to stay below Firestore's 500-write batch limit.
+  for (let i = 0; i < pending.length; i += 400) {
+    await Promise.all(pending.slice(i, i + 400).map(n =>
+      updateDoc(doc(db, "notifications", n.id), { isRead: true, readAt: serverTimestamp() })
+    ));
+  }
+}
+
+function yggNotifStop() {
+  yggNotifState.unsubs.forEach(fn => fn()); yggNotifState.unsubs = [];
+  yggNotifState.items.clear(); yggNotifState.seen.clear(); yggNotifState.readySources.clear(); yggNotifState.initialised = false;
+  yggNotifRender();
+}
+
+function yggNotifStart(user) {
+  yggNotifStop();
+  if (!db || !user?.uid) return;
+  yggNotifState.uid = user.uid; yggNotifState.initialised = true;
+  const merge = (snapshot, source) => {
+    const incoming = new Map(snapshot.docs.map(s => [s.id, { id: s.id, ...s.data() }]));
+    if (source === "uid") {
+      for (const [id, n] of yggNotifState.items) if (n.recipientUid === user.uid) yggNotifState.items.delete(id);
+    } else {
+      for (const [id, n] of yggNotifState.items) if (n.roleTarget === YGG_NOTIFICATION_ROLE) yggNotifState.items.delete(id);
+    }
+    const isFirstSnapshot = !yggNotifState.readySources.has(source);
+    yggNotifState.readySources.add(source);
+    for (const [id, n] of incoming) {
+      const fresh = !yggNotifState.seen.has(id);
+      yggNotifState.items.set(id, n);
+      if (!isFirstSnapshot && fresh && !n.isRead && !n.readAt) {
+        yggNotifToast(n.title, n.body);
+        if (document.visibilityState === "visible" && "Notification" in window && Notification.permission === "granted") {
+          try { new Notification(n.title || "Yggdrasil update", { body: n.body || "", tag: id, data: n.data || {} }); } catch {}
+        }
+      }
+      yggNotifState.seen.add(id);
+    }
+    yggNotifRender();
+  };
+  yggNotifState.unsubs.push(onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", user.uid)), s => merge(s, "uid"), e => console.warn("Recipient notifications:", e)));
+  yggNotifState.unsubs.push(onSnapshot(query(collection(db, "notifications"), where("roleTarget", "==", YGG_NOTIFICATION_ROLE)), s => merge(s, "role"), e => console.warn("Role notifications:", e)));
+}
+
+async function yggEnableMobileAlerts() {
+  if (!("Notification" in window)) { yggNotifToast("Alerts unavailable", "This browser does not support system notifications. In-app alerts remain enabled."); return; }
+  if (!window.isSecureContext) { yggNotifToast("HTTPS required", "Browser notifications require HTTPS or localhost."); return; }
+  try {
+    const permission = await Notification.requestPermission();
+    yggNotifToast(permission === "granted" ? "Mobile alerts enabled" : "Alerts not enabled",
+      permission === "granted" ? "System notifications are permitted on this device." : "You can enable notifications in browser settings.");
+  } catch { yggNotifToast("Alerts unavailable", "Use the in-app notification panel instead."); }
+}
+
+/* Event emitter API. Supply recipientUids for individual delivery or roleTarget
+   for role-wide delivery. Calls should be awaited by the business action. */
+async function emitYggNotification({ recipientUids = [], roleTarget = null, title, body, category = "requests", type = "update", data = {} }) {
+  if (!db) return [];
+  const targets = [...new Set(recipientUids.filter(Boolean))];
+  const writes = targets.map(recipientUid => addDoc(collection(db, "notifications"), {
+    recipientUid, title, body, category, type, data, isRead: false, createdAt: serverTimestamp(),
+    actorUid: auth?.currentUser?.uid || null
+  }));
+  if (roleTarget) writes.push(addDoc(collection(db, "notifications"), {
+    roleTarget, title, body, category, type, data, isRead: false, createdAt: serverTimestamp(),
+    actorUid: auth?.currentUser?.uid || null
+  }));
+  return Promise.all(writes);
+}
+const yggNotificationEvents = {
+  campCreated: (targets, campTitle) => emitYggNotification({ recipientUids: targets, title: "New donation camp", body: campTitle || "A new camp is available near you.", category: "camps", type: "camp_created" }),
+  volunteerApproved: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Volunteer application approved", body: campTitle || "Your camp volunteer application was approved.", category: "camps", type: "volunteer_approved" }),
+  volunteerRejected: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Volunteer application update", body: campTitle || "Your camp volunteer application was not approved.", category: "camps", type: "volunteer_rejected" }),
+  announcementPosted: (targets, message, campTitle) => emitYggNotification({ recipientUids: targets, title: campTitle || "Camp announcement", body: message, category: "camps", type: "announcement_posted" }),
+  attendance: (uid, action, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Camp attendance updated", body: `${campTitle || "Camp"}: ${action}.`, category: "camps", type: `camp_${action}` }),
+  donorCheckIn: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Donor checked in", body: `${campTitle || "Camp"}: your attendance has been recorded.`, category: "camps", type: "donor_check_in" }),
+  donorCheckOut: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Donation recorded", body: `${campTitle || "Camp"}: your donation has been checked out.`, category: "camps", type: "donor_check_out" }),
+  volunteerCheckIn: (uid, campTitle) => emitYggNotification({ recipientUids: [uid], title: "Volunteer checked in", body: `${campTitle || "Camp"}: your shift has started.`, category: "camps", type: "volunteer_check_in" }),
+  volunteerCheckOut: (uid, campTitle, hours) => emitYggNotification({ recipientUids: [uid], title: "Volunteer shift completed", body: `${campTitle || "Camp"}: ${Number(hours || 0).toFixed(2)} volunteer hours recorded.`, category: "camps", type: "volunteer_check_out" }),
+  cooldownBlocked: (uid, details) => emitYggNotification({ recipientUids: [uid], title: "Donation cooldown applies", body: details || "You are not yet eligible to donate again.", category: "quests", type: "cooldown_blocked" }),
+  questUpdated: (targets, message, questId) => emitYggNotification({ recipientUids: targets, title: "Emergency quest update", body: message, category: "quests", type: "quest_updated", data: { questId } }),
+  hospitalRequestChanged: (uid, status, requestId) => emitYggNotification({ recipientUids: [uid], title: "Hospital request status changed", body: `Your request status is now ${status}.`, category: "requests", type: "hospital_request_status", data: { requestId, status } })
+};
+window.yggNotify = { emit: emitYggNotification, events: yggNotificationEvents, toast: yggNotifToast, markAllRead: yggNotifMarkAllRead };
+
+/* FCM background-delivery hook (configure VAPID key and messaging SW before use):
+import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+const messaging = getMessaging(app);
+const registration = await navigator.serviceWorker.register("/sw.js");
+const fcmToken = await getToken(messaging, { vapidKey: "YOUR_PUBLIC_VAPID_KEY", serviceWorkerRegistration: registration });
+await updateDoc(doc(db, "users", auth.currentUser.uid), { fcmToken });
+onMessage(messaging, payload => yggNotifToast(payload.notification?.title, payload.notification?.body));
+*/
+// sw.js must import firebase-messaging-sw.js compat SDK, initialize the same project,
+// set onBackgroundMessage(), and call self.registration.showNotification(...).
+yggNotifMount();
+if (auth) onAuthStateChanged(auth, user => yggNotifStart(user));
+
 
 const ST = { req: null, banks: [], bankMap: {}, radius: 25, reqs: [], map: null, layer: null, markers: {}, line: null, selected: "" };
 const me = () => { if (!ST.req) throw new Error("Load or register a facility profile first."); return ST.req; };
