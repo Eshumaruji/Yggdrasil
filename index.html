@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="intro.css" />
   <style>
 /* Yggdrasil landing page. Tokens first, then base, layout, components, motion. */
 :root {
@@ -196,8 +197,31 @@ input:focus { outline: none; border-color: var(--red-700); box-shadow: 0 0 0 4px
 .to-top.is-hidden { opacity: 0; translate: 0 12px; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .pulse__line { mask: none; } }
   </style>
+  <link rel="stylesheet" href="intro.css" />
 </head>
-<body>
+<body class="intro-is-active">
+
+  <!-- YGGDRASIL animated intro overlay -->
+  <section class="ygg-intro" id="yggIntro" aria-label="Yggdrasil introduction">
+    <div class="intro-glow intro-glow--one"></div>
+    <div class="intro-glow intro-glow--two"></div>
+    <div class="intro-content">
+      <div class="intro-logo-wrap">
+        <img class="intro-logo" src="ygg_logo.jpg" alt="Yggdrasil logo" />
+      </div>
+      <h1 class="intro-name" aria-label="YGGDRASIL">
+        <span>Y</span><span>G</span><span>G</span><span>D</span><span>R</span><span>A</span><span>S</span><span>I</span><span>L</span>
+      </h1>
+      <p class="intro-subtitle">SMART BLOOD DONOR COORDINATION SYSTEM</p>
+      <div class="intro-heartbeat" aria-hidden="true">
+        <svg viewBox="0 0 420 60" preserveAspectRatio="none">
+          <path d="M0 30 H115 L135 30 L151 12 L168 49 L185 5 L203 30 H420" />
+        </svg>
+      </div>
+      <p class="intro-tagline">CONNECTING LIVES, SAVING LIVES</p>
+    </div>
+    <span class="intro-skip">WELCOME TO YGGDRASIL</span>
+  </section>
   <!-- Background: blobs, floating drops and the YGGDRASIL watermark (decorative) -->
   <div class="bg" aria-hidden="true">
     <span class="blob blob--a"></span><span class="blob blob--b"></span>
@@ -723,5 +747,115 @@ locateBtn.addEventListener("click", () => {
   );
 });
   </script>
+
+  <script>
+    // Show the branded intro once per browser tab, then reveal the existing homepage.
+    (() => {
+      const intro = document.getElementById("yggIntro");
+      if (!intro) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reduceMotion ? 1200 : 5200;
+      window.setTimeout(() => {
+        intro.classList.add("is-leaving");
+        document.body.classList.remove("intro-is-active");
+        window.setTimeout(() => intro.remove(), 850);
+      }, duration);
+    })();
+  </script>
+<script>
+document.addEventListener("click", function(event) {
+
+    const donorCard = event.target.closest(
+        '.role[data-role="donor"]'
+    );
+
+    if (!donorCard) return;
+
+    event.preventDefault();
+
+    // Save selected role
+    localStorage.setItem("selectedRole", "donor");
+
+    // Create animated transition
+    const transition = document.createElement("div");
+
+    transition.className = "blood-transition";
+
+    transition.innerHTML = `
+        <div class="blood-drop"></div>
+        <h2>YGGDRASIL</h2>
+        <p>EVERY DROP SAVES A LIFE</p>
+    `;
+
+    document.body.appendChild(transition);
+
+    // Open registration page
+    setTimeout(function() {
+        window.location.href = "register.html";
+    }, 1800);
+
+}, true);
+</script>
+<script>
+document.addEventListener("click", function(event) {
+
+    const bankCard = event.target.closest(
+        '.role[data-role="blood_bank"]'
+    );
+
+    const requestCard = event.target.closest(
+        '.role[data-role="requestor"]'
+    );
+
+    if (!bankCard && !requestCard) return;
+
+    event.preventDefault();
+
+    let destination;
+    let animationClass;
+    let title;
+    let subtitle;
+
+    if (bankCard) {
+        destination = "blood-bank.html";
+        animationClass = "bank-transition";
+        title = "BLOOD BANK";
+        subtitle = "Connecting to Blood Bank Portal...";
+        localStorage.setItem("selectedRole", "blood_bank");
+    } 
+    else {
+        destination = "requestor.html";
+        animationClass = "request-transition";
+        title = "EMERGENCY SUPPORT";
+        subtitle = "Finding Life-Saving Blood Support...";
+        localStorage.setItem("selectedRole", "requestor");
+    }
+
+    const screen = document.createElement("div");
+
+    screen.className = animationClass;
+
+    screen.innerHTML = `
+        <div class="transition-icon">
+            ${bankCard ? "✚" : "♥"}
+        </div>
+
+        <h1>${title}</h1>
+
+        <p>${subtitle}</p>
+
+        <div class="loading-line"></div>
+
+        <span>YGGDRASIL • SAVING LIVES</span>
+    `;
+
+    document.body.appendChild(screen);
+
+    setTimeout(function() {
+        window.location.href = destination;
+    }, 2200);
+
+}, true);
+</script>
 </body>
 </html>

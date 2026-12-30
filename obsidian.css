@@ -1,0 +1,509 @@
+/* =====================================================================
+   YGGDRASIL — Smart Blood Donor Coordination System
+   File: obsidian.css
+   Theme: Obsidian Glass & Crimson Glow
+   Applies to: register.html & blood-bank.html
+   ===================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
+
+/* ── Theme Tokens (overrides light & prefers-color-scheme: dark) ── */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --bg: #070405 !important;
+  --card: rgba(20, 10, 13, 0.72) !important;
+  --ink: #f8eff0 !important;
+  --muted: #bba3a6 !important;
+  --line: rgba(255, 59, 92, 0.22) !important;
+
+  --red-900: #4d0714 !important;
+  --red-800: #a0142f !important;
+  --red-700: #ff3b5c !important;
+  --red-500: #ff3b5c !important;
+  --red-100: rgba(255, 59, 92, 0.28) !important;
+  --red-50: rgba(255, 59, 92, 0.12) !important;
+
+  /* Role accent tokens */
+  --donor: #ff3b5c;
+  --donor-soft: rgba(255, 59, 92, 0.14);
+  --donor-glow: rgba(255, 59, 92, 0.42);
+
+  --requestor: #ff8a2a;
+  --requestor-soft: rgba(255, 138, 42, 0.14);
+  --requestor-glow: rgba(255, 138, 42, 0.42);
+
+  --bank: #e0489e;
+  --bank-soft: rgba(224, 72, 158, 0.14);
+  --bank-glow: rgba(224, 72, 158, 0.42);
+
+  --glass-bg: rgba(18, 9, 12, 0.72);
+  --glass-border: rgba(255, 59, 92, 0.24);
+  --glass-shadow: 0 22px 55px -16px rgba(0, 0, 0, 0.8), 0 0 32px rgba(255, 59, 92, 0.12);
+  --input-bg: rgba(255, 255, 255, 0.045);
+  --input-border: rgba(255, 255, 255, 0.14);
+
+  --font-head: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --r: 20px !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070405 !important;
+    --card: rgba(20, 10, 13, 0.72) !important;
+    --ink: #f8eff0 !important;
+    --muted: #bba3a6 !important;
+    --line: rgba(255, 59, 92, 0.22) !important;
+    --red-50: rgba(255, 59, 92, 0.12) !important;
+  }
+}
+
+/* ── Base & Near-Black Background with Crimson Radial Glows ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+  background-color: #070405 !important;
+  background-image:
+    radial-gradient(ellipse 60% 48% at 12% 8%, rgba(255, 59, 92, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 44% at 88% 82%, rgba(190, 20, 58, 0.16) 0%, transparent 68%),
+    radial-gradient(ellipse 40% 35% at 50% 0%, rgba(255, 59, 92, 0.09) 0%, transparent 60%) !important;
+  background-attachment: fixed !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Faint Yggdrasil World Tree watermark in bottom-right corner */
+body::after {
+  content: "";
+  position: fixed;
+  right: -40px;
+  bottom: -30px;
+  width: min(46vw, 440px);
+  height: min(46vw, 440px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.09;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%23ff3b5c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M120 225 V115'/%3E%3Cpath d='M120 190 C95 196 72 208 48 228'/%3E%3Cpath d='M120 190 C145 196 168 208 192 228'/%3E%3Cpath d='M120 205 C104 212 90 222 76 234'/%3E%3Cpath d='M120 205 C136 212 150 222 164 234'/%3E%3Cpath d='M120 140 C92 128 66 108 44 82'/%3E%3Cpath d='M120 140 C148 128 174 108 196 82'/%3E%3Cpath d='M120 120 C96 98 78 72 68 42'/%3E%3Cpath d='M120 120 C144 98 162 72 172 42'/%3E%3Cpath d='M120 115 C112 80 114 48 120 22'/%3E%3Ccircle cx='120' cy='76' r='54' stroke-dasharray='4 8' stroke-width='1.4' opacity='0.7'/%3E%3Ccircle cx='44' cy='82' r='4' fill='%23ff3b5c'/%3E%3Ccircle cx='196' cy='82' r='4' fill='%23ff3b5c'/%3E%3Ccircle cx='68' cy='42' r='3.5' fill='%23ff3b5c'/%3E%3Ccircle cx='172' cy='42' r='3.5' fill='%23ff3b5c'/%3E%3Ccircle cx='120' cy='22' r='4.5' fill='%23ff3b5c'/%3E%3C/svg%3E");
+}
+
+/* Keep main UI above the tree watermark */
+body > *,
+main,
+header,
+nav,
+section,
+.side,
+.wrap,
+.container {
+  position: relative;
+  z-index: 1;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head) !important;
+  color: #ffffff !important;
+  letter-spacing: -0.015em;
+}
+
+p, .muted, small {
+  color: var(--muted) !important;
+}
+
+a {
+  color: #ff6b86;
+}
+
+/* ── Glass Cards (.reg__card, .box) ── */
+.reg__card,
+.box {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  padding: clamp(20px, 3vw, 32px) !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.reg__card:hover,
+.box:hover {
+  border-color: rgba(255, 59, 92, 0.38) !important;
+}
+
+/* ── Role Tabs (.role__box) ── */
+.role__box {
+  background: rgba(255, 255, 255, 0.03) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  color: var(--ink) !important;
+  padding: 14px 16px !important;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
+}
+
+.role__box:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 59, 92, 0.45) !important;
+  background: rgba(255, 59, 92, 0.08) !important;
+}
+
+/* Active Role Tab Glow */
+.role__box.is-active,
+.role__box.active,
+.role__box[aria-selected="true"],
+.role__box[aria-checked="true"],
+.role__box[data-active="true"] {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.22), rgba(140, 12, 36, 0.18)) !important;
+  border: 1.5px solid #ff3b5c !important;
+  box-shadow: 0 0 22px rgba(255, 59, 92, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+/* ── Progress Steps (.reg__steps) ── */
+.reg__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 22px !important;
+}
+
+.reg__steps > *,
+.reg__steps li,
+.reg__steps .step {
+  color: var(--muted) !important;
+  font-weight: 500;
+  transition: color 0.25s ease, text-shadow 0.25s ease !important;
+}
+
+.reg__steps .is-active,
+.reg__steps .active,
+.reg__steps [aria-current="step"] {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  text-shadow: 0 0 14px rgba(255, 59, 92, 0.65);
+}
+
+.reg__steps .is-active span,
+.reg__steps .active span,
+.reg__steps [aria-current="step"] span,
+.reg__steps .is-active b,
+.reg__steps .active b {
+  background: linear-gradient(135deg, #ff3b5c, #c41236) !important;
+  color: #ffffff !important;
+  border-color: #ff3b5c !important;
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.6) !important;
+}
+
+/* ── Blood Bank Portal Top Bar (.banner) & Sidebar (.side) ── */
+.banner {
+  background: linear-gradient(135deg, rgba(28, 10, 20, 0.84), rgba(14, 7, 12, 0.88)) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(224, 72, 158, 0.34) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 16px 42px -12px rgba(0, 0, 0, 0.78), 0 0 28px rgba(224, 72, 158, 0.14) !important;
+  color: var(--ink) !important;
+}
+
+.side {
+  background: rgba(14, 7, 10, 0.82) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 59, 92, 0.2) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65) !important;
+}
+
+.side a,
+.side button {
+  color: #cbb5b8 !important;
+  border-radius: 12px !important;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.side a:hover,
+.side button:hover,
+.side a.is-active,
+.side a.active,
+.side button.is-active,
+.side button.active {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.24), rgba(224, 72, 158, 0.18)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.28) !important;
+}
+
+/* ── Role-Specific Banners (injected cleanly at top of each form) ── */
+#form-donor::before,
+#form-requestor::before,
+#form-blood_bank::before,
+#registerForm::before {
+  display: block;
+  white-space: pre-line;
+  padding: 16px 18px 16px 68px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  font-family: var(--font-head);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #ffffff;
+  background-repeat: no-repeat;
+  background-position: 16px center;
+  background-size: 38px 38px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Donor Banner — Crimson (#ff3b5c), drop with heart */
+#form-donor::before {
+  content: "One drop, one life\ABecome someone's lifeline";
+  border: 1px solid rgba(255, 59, 92, 0.42);
+  box-shadow: 0 0 24px rgba(255, 59, 92, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--donor-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4C14.2 12.2 8 18.4 8 25a12 12 0 0 0 24 0c0-6.6-6.2-12.8-12-21Z' fill='%23ff3b5c' fill-opacity='0.22' stroke='%23ff3b5c' stroke-width='2.2'/%3E%3Cpath d='M20 30.2s-5.2-3.1-5.2-6.7c0-1.9 1.5-3.2 3.1-3.2 1 0 1.7.5 2.1 1.2.4-.7 1.1-1.2 2.1-1.2 1.6 0 3.1 1.3 3.1 3.2 0 3.6-5.2 6.7-5.2 6.7Z' fill='%23ff3b5c'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(255, 59, 92, 0.2), rgba(255, 59, 92, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* Requestor Banner — Orange (#ff8a2a), heartbeat line */
+#form-requestor::before {
+  content: "Urgent help, close by\AFind blood for your patient";
+  border: 1px solid rgba(255, 138, 42, 0.44);
+  box-shadow: 0 0 24px rgba(255, 138, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--requestor-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%23ff8a2a' fill-opacity='0.16' stroke='%23ff8a2a' stroke-width='1.8'/%3E%3Cpath d='M6 21h6l3-8 4 15 4-11 2.5 4H34' stroke='%23ff8a2a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(255, 138, 42, 0.2), rgba(255, 138, 42, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* Blood Bank Banner — Magenta (#e0489e), blood bag */
+#form-blood_bank::before,
+#registerForm::before {
+  content: "Every unit counts\AStore, share and save lives";
+  border: 1px solid rgba(224, 72, 158, 0.44);
+  box-shadow: 0 0 24px rgba(224, 72, 158, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--bank-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='11' y='9' width='18' height='22' rx='4' fill='%23e0489e' fill-opacity='0.2' stroke='%23e0489e' stroke-width='2.2'/%3E%3Cpath d='M16 9V6h8v3M20 31v5M16 36h8' stroke='%23e0489e' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M20 15c-2.2 2.9-4 4.8-4 7a4 4 0 0 0 8 0c0-2.2-1.8-4.1-4-7Z' fill='%23e0489e'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, rgba(224, 72, 158, 0.2), rgba(224, 72, 158, 0.03));
+  background-repeat: no-repeat, no-repeat;
+  background-position: 16px center, center;
+  background-size: 38px 38px, cover;
+}
+
+/* ── Glass Inputs, Selects & Textareas ── */
+label {
+  color: #f0dfe1 !important;
+  font-weight: 500 !important;
+  font-size: 0.9rem !important;
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px !important;
+  background: var(--input-bg) !important;
+  border: 1px solid var(--input-border) !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.95rem !important;
+  outline: none !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(255, 255, 255, 0.38) !important;
+}
+
+select option {
+  background: #14080b;
+  color: #ffffff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  background: rgba(255, 255, 255, 0.075) !important;
+  border-color: #ff3b5c !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.24), 0 0 18px rgba(255, 59, 92, 0.22) !important;
+}
+
+/* Role-tinted focus rings */
+#form-requestor input:focus,
+#form-requestor select:focus,
+#form-requestor textarea:focus {
+  border-color: var(--requestor) !important;
+  box-shadow: 0 0 0 3px rgba(255, 138, 42, 0.24), 0 0 18px rgba(255, 138, 42, 0.2) !important;
+}
+
+#form-blood_bank input:focus,
+#form-blood_bank select:focus,
+#form-blood_bank textarea:focus,
+#registerForm input:focus,
+#registerForm select:focus,
+#registerForm textarea:focus {
+  border-color: var(--bank) !important;
+  box-shadow: 0 0 0 3px rgba(224, 72, 158, 0.24), 0 0 18px rgba(224, 72, 158, 0.2) !important;
+}
+
+/* Checkboxes */
+input[type="checkbox"] {
+  accent-color: #ff3b5c;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+#registerForm input[type="checkbox"],
+#form-blood_bank input[type="checkbox"] {
+  accent-color: var(--bank);
+}
+
+/* ── Pill Buttons (Gradient Main + Outlined Secondary) ── */
+button,
+.btn,
+input[type="submit"] {
+  border-radius: 999px !important;
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.015em;
+  transition: transform 0.18s ease, box-shadow 0.24s ease, filter 0.2s ease, background 0.2s ease, border-color 0.2s ease !important;
+  cursor: pointer;
+}
+
+/* Main gradient pill buttons */
+.btn,
+button[type="submit"],
+input[type="submit"],
+.btn--primary {
+  background: linear-gradient(135deg, #ff3b5c 0%, #c01032 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 130, 150, 0.38) !important;
+  box-shadow: 0 8px 26px rgba(255, 59, 92, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.btn:hover,
+button[type="submit"]:hover,
+input[type="submit"]:hover,
+.btn--primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow: 0 12px 32px rgba(255, 59, 92, 0.52), 0 0 20px rgba(255, 59, 92, 0.3) !important;
+}
+
+/* Role-tinted main submit buttons */
+#form-requestor button[type="submit"],
+#form-requestor .btn:not(.btn--ghost):not(.btn--outline) {
+  background: linear-gradient(135deg, #ff8a2a 0%, #c95206 100%) !important;
+  border-color: rgba(255, 185, 120, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(255, 138, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+#form-blood_bank button[type="submit"],
+#registerForm button[type="submit"] {
+  background: linear-gradient(135deg, #e0489e 0%, #981865 100%) !important;
+  border-color: rgba(245, 150, 205, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(224, 72, 158, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Outlined pill secondary buttons */
+.btn--ghost,
+.btn--outline,
+button[type="button"]:not(.btn--primary):not(.role__box) {
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: #ffdce3 !important;
+  border: 1px solid rgba(255, 59, 92, 0.45) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(8px);
+}
+
+.btn--ghost:hover,
+.btn--outline:hover,
+button[type="button"]:not(.btn--primary):not(.role__box):hover {
+  background: rgba(255, 59, 92, 0.16) !important;
+  border-color: #ff3b5c !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(255, 59, 92, 0.25) !important;
+  transform: translateY(-1px);
+}
+
+/* ── Custom Dark Scrollbar ── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070405;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff3b5c, #5c0b1d);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ff3b5c;
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  body::after {
+    width: 240px;
+    height: 240px;
+    right: -25px;
+    bottom: -20px;
+    opacity: 0.07;
+  }
+
+  .reg__card,
+  .box,
+  .banner,
+  .side {
+    border-radius: 16px !important;
+    padding: 18px !important;
+  }
+
+  #form-donor::before,
+  #form-requestor::before,
+  #form-blood_bank::before,
+  #registerForm::before {
+    font-size: 0.9rem;
+    padding: 14px 14px 14px 60px;
+    background-size: 32px 32px, cover;
+    background-position: 14px center, center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,965 @@
+/* YGGDRASIL cinematic intro. Kept separate from the existing site styles. */
+body.intro-is-active { overflow: hidden; }
+.ygg-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 28px 18px;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #351014 0%, #16090b 48%, #050506 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .85s ease, visibility .85s ease;
+}
+.ygg-intro::before,
+.ygg-intro::after {
+  content: "";
+  position: absolute;
+  width: min(70vw, 620px);
+  height: min(70vw, 620px);
+  border: 1px solid rgba(229, 57, 53, .13);
+  border-radius: 50%;
+  animation: introOrbit 14s linear infinite;
+  pointer-events: none;
+}
+.ygg-intro::after { width: min(88vw, 780px); height: min(88vw, 780px); animation-direction: reverse; animation-duration: 22s; }
+.intro-glow { position: absolute; width: 320px; height: 320px; border-radius: 50%; filter: blur(100px); opacity: .42; pointer-events: none; }
+.intro-glow--one { background: #d71920; top: 8%; left: 10%; animation: introGlow 4s ease-in-out infinite alternate; }
+.intro-glow--two { background: #9f2026; right: 8%; bottom: 5%; animation: introGlow 5s ease-in-out infinite alternate-reverse; }
+.intro-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: min(100%, 760px); }
+.intro-logo-wrap { width: clamp(145px, 24vw, 225px); aspect-ratio: 1; padding: 7px; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 0 35px rgba(220, 24, 35, .25), 0 0 90px rgba(220, 24, 35, .12); opacity: 0; transform: translateY(22px) scale(.72); animation: introLogoIn 1.15s cubic-bezier(.2,.8,.2,1) .2s forwards, introLogoPulse 2.6s ease-in-out 1.5s infinite; }
+.intro-logo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 16px; }
+.intro-name { display: flex; justify-content: center; gap: clamp(2px, .8vw, 9px); margin: 25px 0 0; color: #fff; font-family: Poppins, Arial, sans-serif; font-size: clamp(2rem, 7vw, 4.25rem); font-weight: 800; letter-spacing: .1em; text-shadow: 0 0 18px rgba(255, 45, 55, .5); }
+.intro-name span { display: inline-block; opacity: 0; transform: translateY(24px) rotateX(65deg); animation: introLetter .55s cubic-bezier(.2,.7,.2,1) forwards; }
+.intro-name span:nth-child(1) { animation-delay: 1.05s; } .intro-name span:nth-child(2) { animation-delay: 1.16s; } .intro-name span:nth-child(3) { animation-delay: 1.27s; } .intro-name span:nth-child(4) { animation-delay: 1.38s; } .intro-name span:nth-child(5) { animation-delay: 1.49s; } .intro-name span:nth-child(6) { animation-delay: 1.60s; } .intro-name span:nth-child(7) { animation-delay: 1.71s; } .intro-name span:nth-child(8) { animation-delay: 1.82s; } .intro-name span:nth-child(9) { animation-delay: 1.93s; }
+.intro-subtitle { max-width: 90vw; margin: 13px 0 0; color: #f4c8c9; font: 600 clamp(.65rem, 1.8vw, .88rem)/1.6 Inter, Arial, sans-serif; letter-spacing: clamp(2px, .55vw, 4px); opacity: 0; transform: translateY(12px); animation: introFadeUp .8s ease 2.35s forwards; }
+.intro-heartbeat { width: min(420px, 82vw); height: 55px; margin-top: 25px; opacity: 0; animation: introFadeUp .7s ease 2.75s forwards; }
+.intro-heartbeat svg { width: 100%; height: 100%; overflow: visible; }
+.intro-heartbeat path { fill: none; stroke: #ff3445; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 520; stroke-dashoffset: 520; filter: drop-shadow(0 0 6px rgba(255, 30, 50, .9)); animation: introTrace 2s ease-in-out 2.9s infinite; }
+.intro-tagline { margin: 13px 0 0; color: rgba(255,255,255,.7); font: 500 .68rem Inter, Arial, sans-serif; letter-spacing: 3px; opacity: 0; animation: introFadeUp .7s ease 3.1s forwards; }
+.intro-skip { position: absolute; bottom: 25px; color: rgba(255,255,255,.35); font: 500 .58rem Inter, Arial, sans-serif; letter-spacing: 3px; }
+.ygg-intro.is-leaving { opacity: 0; visibility: hidden; }
+@keyframes introLogoIn { to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes introLogoPulse { 50% { box-shadow: 0 0 48px rgba(220,24,35,.48), 0 0 105px rgba(220,24,35,.2); } }
+@keyframes introLetter { to { opacity: 1; transform: translateY(0) rotateX(0); } }
+@keyframes introFadeUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes introTrace { 0% { stroke-dashoffset: 520; opacity: .35; } 55%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes introGlow { to { transform: scale(1.35); opacity: .65; } }
+@keyframes introOrbit { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .intro-name { letter-spacing: .055em; } .intro-subtitle { letter-spacing: 2px; } }
+@media (prefers-reduced-motion: reduce) { .ygg-intro *, .ygg-intro::before, .ygg-intro::after { animation: none !important; } .intro-logo-wrap, .intro-name span, .intro-subtitle, .intro-heartbeat, .intro-tagline { opacity: 1; transform: none; } }
+
+
+/* ==========================================
+   YGGDRASIL - PREMIUM ANIMATED ROLE CARDS
+========================================== */
+
+.roles {
+    display: grid;
+    gap: 18px;
+    perspective: 1000px;
+}
+
+/* Main card design */
+.role {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    padding: 24px;
+
+    background: linear-gradient(
+        135deg,
+        #211416,
+        #351719,
+        #241416
+    );
+
+    color: #ffffff;
+    border: 1px solid rgba(255, 70, 70, 0.25);
+    border-radius: 20px;
+
+    cursor: pointer;
+    text-align: left;
+
+    transition:
+        transform 0.4s ease,
+        box-shadow 0.4s ease,
+        border-color 0.4s ease;
+
+    animation: roleAppear 0.8s ease backwards;
+}
+
+/* Entrance animation */
+.role:nth-child(1) {
+    animation-delay: 0.2s;
+}
+
+.role:nth-child(2) {
+    animation-delay: 0.4s;
+}
+
+.role:nth-child(3) {
+    animation-delay: 0.6s;
+}
+
+@keyframes roleAppear {
+    from {
+        opacity: 0;
+        transform: translateY(35px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Moving light effect */
+.role::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.08),
+        transparent
+    );
+
+    transform: skewX(-25deg);
+    transition: left 0.7s ease;
+    pointer-events: none;
+}
+
+.role:hover::before {
+    left: 150%;
+}
+
+/* Hover effect */
+.role:hover {
+    transform: translateY(-7px) scale(1.02);
+
+    border-color: #ff4545;
+
+    box-shadow:
+        0 12px 30px rgba(198, 40, 40, 0.25),
+        0 0 15px rgba(255, 50, 50, 0.15);
+}
+
+/* Icon container */
+.role__icon {
+    flex-shrink: 0;
+
+    width: 65px;
+    height: 65px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 18px;
+
+    background: rgba(229, 57, 53, 0.15);
+    color: #ff5252;
+
+    transition: 0.4s ease;
+}
+
+/* Floating icons */
+.role__icon svg {
+    width: 32px;
+    height: 32px;
+
+    animation: iconFloat 3s ease-in-out infinite;
+}
+
+@keyframes iconFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+/* Individual role icon colours */
+.role:nth-child(1) .role__icon {
+    color: #ff4444;
+    background: rgba(255, 50, 50, 0.15);
+}
+
+.role:nth-child(2) .role__icon {
+    color: #ff8585;
+    background: rgba(255, 100, 100, 0.15);
+}
+
+.role:nth-child(3) .role__icon {
+    color: #ffb4b4;
+    background: rgba(255, 150, 150, 0.15);
+}
+
+/* Role headings */
+.role__body strong {
+    color: #ffffff;
+    font-size: 1.2rem;
+    letter-spacing: 0.3px;
+}
+
+/* Description */
+.role__desc {
+    color: #d8bfc0;
+}
+
+/* List */
+.role__list {
+    color: #e7dada;
+}
+
+/* Selected card */
+.role[aria-checked="true"] {
+    transform: scale(1.03);
+
+    border: 2px solid #ff3838;
+
+    background: linear-gradient(
+        135deg,
+        #581719,
+        #321416
+    );
+
+    box-shadow:
+        0 0 15px rgba(255, 56, 56, 0.4),
+        0 0 35px rgba(255, 56, 56, 0.2);
+}
+
+/* Selected icon */
+.role[aria-checked="true"] .role__icon {
+    background: #c62828;
+    color: white;
+    transform: scale(1.08);
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    .role {
+        padding: 18px;
+        gap: 14px;
+    }
+
+    .role__icon {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .role,
+    .role__icon svg {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+/* YGGDRASIL BLOOD DROP TRANSITION */
+
+.blood-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: radial-gradient(circle, #b90025, #35000c 75%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    animation: bloodReveal 1.2s ease forwards;
+}
+
+.blood-transition .blood-drop {
+    width: 85px;
+    height: 85px;
+    background: linear-gradient(135deg, #ff3154, #8b001b);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 35px #ff1744;
+    animation: dropPulse 0.8s infinite alternate;
+}
+
+.blood-transition h2 {
+    color: white;
+    font-family: Arial, sans-serif;
+    margin-top: 35px;
+    letter-spacing: 4px;
+    animation: textGlow 1s infinite alternate;
+}
+
+@keyframes dropPulse {
+    from {
+        transform: rotate(-45deg) scale(0.8);
+    }
+    to {
+        transform: rotate(-45deg) scale(1.15);
+    }
+}
+
+@keyframes textGlow {
+    from {
+        opacity: 0.5;
+    }
+    to {
+        opacity: 1;
+        text-shadow: 0 0 15px red;
+    }
+}
+
+@keyframes bloodReveal {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Registration page entrance */
+
+body {
+    animation: registerEntrance 1s ease;
+}
+
+@keyframes registerEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+/* ===== YGGDRASIL BLOOD DROP TRANSITION ===== */
+
+.blood-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle at center, #c90032, #240008 75%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    animation: bloodAppear 0.5s ease forwards;
+}
+
+.blood-drop {
+    width: 85px;
+    height: 85px;
+    background: linear-gradient(135deg, #ff4165, #850019);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 40px #ff1744;
+    animation: bloodPulse 0.8s infinite alternate;
+}
+
+.blood-transition h2 {
+    color: white;
+    font-size: 30px;
+    letter-spacing: 5px;
+    margin-top: 35px;
+}
+
+.blood-transition p {
+    color: white;
+    letter-spacing: 3px;
+    font-size: 12px;
+}
+
+@keyframes bloodPulse {
+    from {
+        transform: rotate(-45deg) scale(0.8);
+    }
+    to {
+        transform: rotate(-45deg) scale(1.15);
+    }
+}
+
+@keyframes bloodAppear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+/* ==================================
+   BLOOD BANK TRANSITION
+================================== */
+
+.bank-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle, #164c65, #061722 80%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    animation: screenEnter 0.5s ease;
+}
+
+.bank-transition .transition-icon {
+    width: 110px;
+    height: 110px;
+    border: 3px solid #50dfff;
+    border-radius: 30px;
+    display: grid;
+    place-items: center;
+    font-size: 65px;
+    color: #50dfff;
+    box-shadow: 0 0 35px #00bfff;
+    animation: medicalPulse 1s infinite alternate;
+}
+
+.bank-transition h1 {
+    margin-top: 35px;
+    letter-spacing: 5px;
+    font-size: 30px;
+}
+
+.bank-transition p {
+    color: #8eeaff;
+    letter-spacing: 2px;
+}
+
+/* ==================================
+   REQUESTOR EMERGENCY TRANSITION
+================================== */
+
+.request-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle, #65091c, #170007 80%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    animation: screenEnter 0.5s ease;
+}
+
+.request-transition .transition-icon {
+    font-size: 100px;
+    color: #ff3155;
+    text-shadow: 0 0 30px #ff003c;
+    animation: heartbeat 0.8s infinite;
+}
+
+.request-transition h1 {
+    margin-top: 25px;
+    letter-spacing: 4px;
+    font-size: 28px;
+}
+
+.request-transition p {
+    color: #ff9aaa;
+    letter-spacing: 2px;
+}
+
+/* ==================================
+   COMMON ANIMATIONS
+================================== */
+
+.loading-line {
+    width: 180px;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    margin: 25px 0;
+    overflow: hidden;
+}
+
+.loading-line::after {
+    content: "";
+    display: block;
+    width: 50%;
+    height: 100%;
+    background: white;
+    animation: loading 1s infinite ease-in-out;
+}
+
+.bank-transition span,
+.request-transition span {
+    font-size: 11px;
+    letter-spacing: 3px;
+    opacity: 0.7;
+}
+
+@keyframes medicalPulse {
+    from {
+        transform: scale(0.9);
+        box-shadow: 0 0 15px #00bfff;
+    }
+    to {
+        transform: scale(1.1);
+        box-shadow: 0 0 45px #00d9ff;
+    }
+}
+
+@keyframes heartbeat {
+    0%, 100% {
+        transform: scale(1);
+    }
+    25% {
+        transform: scale(1.2);
+    }
+    45% {
+        transform: scale(1);
+    }
+    65% {
+        transform: scale(1.15);
+    }
+}
+
+@keyframes loading {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(200%);
+    }
+}
+
+@keyframes screenEnter {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+/* =========================================================
+   YGGDRASIL - DARK RED / BLACK GLASSMORPHISM HOMEPAGE THEME
+   Action: Paste at the very bottom of intro.css
+   (Preserves all intro & portal transition animations above)
+   ========================================================= */
+
+:root {
+  --bg: #070304 !important;
+  --card: rgba(24, 9, 12, 0.78) !important;
+  --ink: #f8ecec !important;
+  --muted: #c2a7a9 !important;
+  --line: rgba(255, 58, 70, 0.22) !important;
+  --red-900: #5c060c !important;
+  --red-800: #a10f1a !important;
+  --red-700: #e51d2e !important;
+  --red-500: #ff3b4a !important;
+  --red-100: rgba(255, 59, 74, 0.28) !important;
+  --red-50: rgba(229, 29, 46, 0.14) !important;
+  --shadow: 0 18px 45px -12px rgba(229, 29, 46, 0.35), 0 0 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% 12%, rgba(200, 16, 36, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(130, 8, 22, 0.24) 0%, transparent 50%),
+    linear-gradient(160deg, #050203 0%, #0d0406 55%, #060203 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--ink) !important;
+}
+
+/* Soft red ambient background blobs */
+.blob--a { background: rgba(229, 29, 46, 0.28) !important; filter: blur(95px) !important; opacity: 0.55 !important; }
+.blob--b { background: rgba(140, 10, 24, 0.32) !important; filter: blur(105px) !important; opacity: 0.5 !important; }
+.drop { background: #ff2f42 !important; box-shadow: 0 0 12px rgba(255, 47, 66, 0.55); opacity: 0.28 !important; }
+.watermark { color: #ff2f42 !important; opacity: 0.04 !important; }
+
+/* Sticky glass navigation bar */
+.nav {
+  background: rgba(10, 4, 6, 0.78) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-bottom: 1px solid rgba(255, 59, 74, 0.18) !important;
+}
+.brand {
+  color: #ff4554 !important;
+  text-shadow: 0 0 18px rgba(255, 59, 74, 0.45);
+}
+.nav__links a { color: #cbb2b4 !important; transition: color 0.25s ease, border-color 0.25s ease; }
+.nav__links a:hover,
+.nav__links a.is-active {
+  color: #ffffff !important;
+  border-color: #ff3b4a !important;
+  text-shadow: 0 0 12px rgba(255, 59, 74, 0.5);
+}
+
+/* Hero text glow */
+.hero__title {
+  color: #ffffff !important;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+}
+.hero__title span {
+  background: linear-gradient(90deg, #ff6b77, #ff1e35, #ff7a85);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 30, 53, 0.4));
+}
+.hero__text { color: #d0b8ba !important; }
+
+/* ECG pulse line */
+.pulse__ghost { stroke: rgba(255, 59, 74, 0.18) !important; }
+.pulse__line { stroke: #ff3b4a !important; filter: drop-shadow(0 0 8px rgba(255, 59, 74, 0.85)) !important; }
+
+/* Buttons */
+.btn {
+  background: linear-gradient(135deg, #e51d2e 0%, #9b0b18 100%) !important;
+  border-color: rgba(255, 95, 108, 0.4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(229, 29, 46, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease !important;
+}
+.btn:hover {
+  transform: translateY(-2px) !important;
+  filter: brightness(1.08);
+  box-shadow: 0 12px 32px rgba(229, 29, 46, 0.5), 0 0 22px rgba(255, 59, 74, 0.3) !important;
+}
+.btn--ghost {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #ffd5d8 !important;
+  border: 1px solid rgba(255, 59, 74, 0.38) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(10px);
+}
+.btn--ghost:hover {
+  background: rgba(229, 29, 46, 0.18) !important;
+  border-color: #ff3b4a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(255, 59, 74, 0.22) !important;
+}
+
+/* Section headings */
+.section__head h2 { color: #ffffff !important; }
+.section__head p { color: #c2a7a9 !important; }
+
+/* Glassmorphism Auth / Login Card */
+.card {
+  background: linear-gradient(155deg, rgba(32, 11, 15, 0.84), rgba(14, 5, 7, 0.88)) !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(255, 59, 74, 0.28) !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.72),
+    0 0 32px rgba(229, 29, 46, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.card__head h3 { color: #ffffff !important; }
+.card__head p,
+.card__foot { color: #c6adb0 !important; }
+.link { color: #ff5b69 !important; text-decoration: none; }
+.link:hover { text-decoration: underline; color: #ff8590 !important; }
+
+/* Form inputs */
+label { color: #eedfdf !important; }
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+  background: rgba(8, 3, 5, 0.82) !important;
+  border: 1px solid rgba(255, 59, 74, 0.26) !important;
+  color: #ffffff !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
+}
+input::placeholder { color: #8c7275 !important; }
+input:focus {
+  background: rgba(14, 5, 7, 0.96) !important;
+  border-color: #ff3b4a !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 74, 0.2), 0 0 18px rgba(255, 59, 74, 0.22) !important;
+}
+.toggle { color: #ff6976 !important; }
+.divider { color: #a98e91 !important; }
+.divider::before,
+.divider::after { background: rgba(255, 59, 74, 0.22) !important; }
+
+.alert {
+  background: rgba(229, 29, 46, 0.14) !important;
+  border-color: rgba(255, 59, 74, 0.4) !important;
+  color: #ffd5d8 !important;
+}
+
+.user {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 59, 74, 0.24) !important;
+}
+
+/* Leaflet map & blood bank list */
+#map {
+  border: 1px solid rgba(255, 59, 74, 0.28) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65), 0 0 24px rgba(229, 29, 46, 0.12) !important;
+}
+.bank,
+.bank-empty {
+  background: rgba(24, 9, 12, 0.78) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 59, 74, 0.2) !important;
+  color: #f4e6e6 !important;
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+.bank:hover {
+  transform: translateY(-2px);
+  border-color: #ff3b4a !important;
+  box-shadow: 0 8px 24px rgba(229, 29, 46, 0.22);
+}
+.bank__dist b { color: #ff5563 !important; }
+
+/* Scroll progress bar, back-to-top button, footer */
+.progress {
+  background: linear-gradient(90deg, #a10f1a, #ff3b4a) !important;
+  box-shadow: 0 0 10px rgba(255, 59, 74, 0.7);
+}
+.to-top {
+  background: linear-gradient(135deg, #e51d2e, #9b0b18) !important;
+  box-shadow: 0 8px 22px rgba(229, 29, 46, 0.4) !important;
+}
+.foot {
+  border-top: 1px solid rgba(255, 59, 74, 0.18) !important;
+  color: #b49a9c !important;
+}
+
+/* Custom dark red scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #070304; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #e51d2e, #5c060c);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover { background: #ff3b4a; }
+/* YGGDRASIL - Obsidian Glass & Crimson Glow
+   Link LAST in <head> on register.html and blood-bank.html,
+   and add class="obsidian" to <body>. */
+
+body.obsidian {
+  --crimson: #ff3b4a;
+  --crimson-deep: #9b0b18;
+  --glass: rgba(28, 12, 17, .62);
+  --edge: rgba(255, 70, 85, .28);
+  --text: #fff5f5;
+  --soft: #c9b0b3;
+  color: var(--text) !important;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(200, 16, 40, .30), transparent 45%),
+    radial-gradient(ellipse at 90% 90%, rgba(130, 8, 25, .28), transparent 50%),
+    #070405 !important;
+  background-attachment: fixed !important;
+}
+/* The page animation in intro.css uses transform, which can unstick fixed bars */
+body.obsidian { animation: none !important; }
+
+body.obsidian h1, body.obsidian h2, body.obsidian h3 { color: var(--text) !important; }
+body.obsidian h1 { text-shadow: 0 0 28px rgba(255, 59, 74, .35); }
+body.obsidian p { color: var(--soft); }
+body.obsidian label { color: #f3e2e3 !important; font-weight: 600; }
+
+/* ---------- Glass cards: forms, plus anything you tag ob-card ---------- */
+body.obsidian form,
+body.obsidian .ob-card {
+  background: linear-gradient(155deg, var(--glass), rgba(12, 5, 7, .78)) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--edge) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6), 0 0 34px rgba(229, 29, 46, .16),
+              inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+/* Avoid a card inside a card */
+body.obsidian .ob-card form {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- Inputs ---------- */
+body.obsidian input:not([type="checkbox"]):not([type="radio"]),
+body.obsidian select,
+body.obsidian textarea {
+  min-height: 46px;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, .045) !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+body.obsidian input::placeholder,
+body.obsidian textarea::placeholder { color: #9d8588 !important; }
+body.obsidian input:focus,
+body.obsidian select:focus,
+body.obsidian textarea:focus {
+  outline: none;
+  background-color: rgba(255, 59, 74, .08) !important;
+  border-color: var(--crimson) !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 74, .22), 0 0 20px rgba(255, 59, 74, .35) !important;
+}
+body.obsidian input[readonly], body.obsidian input:disabled { color: var(--soft) !important; }
+body.obsidian select option { background: #1a0b0e; color: #fff; }
+body.obsidian input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--crimson); }
+
+/* ---------- Buttons ---------- */
+/* Outlined: location, sign out, load, register new, forget */
+body.obsidian button:not([type="submit"]):not([data-role]):not(.ob-role):not(nav *):not(aside *) {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .03) !important;
+  border: 1px solid rgba(255, 59, 74, .55) !important;
+  color: #ffd5d8 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background-color .2s, box-shadow .2s, transform .2s;
+}
+body.obsidian button:not([type="submit"]):not([data-role]):not(.ob-role):not(nav *):not(aside *):hover {
+  background: rgba(229, 29, 46, .2) !important;
+  box-shadow: 0 0 18px rgba(255, 59, 74, .35) !important;
+}
+/* Glowing call to action */
+body.obsidian button[type="submit"],
+body.obsidian .ob-cta {
+  min-height: 52px;
+  padding: 0 28px;
+  border: 1px solid rgba(255, 130, 140, .45) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #ee2436, var(--crimson-deep)) !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(229, 29, 46, .45), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  cursor: pointer;
+  transition: box-shadow .2s, transform .2s;
+}
+body.obsidian button[type="submit"]:hover,
+body.obsidian .ob-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(255, 59, 74, .65) !important; }
+body.obsidian button:disabled { opacity: .6; cursor: progress; transform: none; }
+body.obsidian button:focus-visible { outline: 3px solid var(--crimson); outline-offset: 3px; }
+
+/* ---------- Role tabs ---------- */
+body.obsidian [data-role]:not(body),
+body.obsidian .ob-role {
+  background: var(--glass) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  border-radius: 14px !important;
+  color: var(--text) !important;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+body.obsidian [data-role]:not(body):hover,
+body.obsidian .ob-role:hover { border-color: var(--edge) !important; transform: translateY(-2px); }
+body.obsidian [data-role][aria-checked="true"],
+body.obsidian [data-role][aria-selected="true"],
+body.obsidian [data-role][aria-pressed="true"],
+body.obsidian [data-role].active,
+body.obsidian .ob-role.active {
+  background: linear-gradient(150deg, rgba(150, 14, 30, .65), rgba(45, 10, 16, .75)) !important;
+  border-color: var(--crimson) !important;
+  box-shadow: 0 0 24px rgba(255, 59, 74, .45), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+
+/* ---------- Steps and status badges (add these classes) ---------- */
+body.obsidian .ob-step-dot,
+body.obsidian .ob-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--crimson-deep);
+  border: 1px solid var(--crimson);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 59, 74, .7);
+}
+
+@media (max-width: 600px) {
+  body.obsidian button[type="submit"], body.obsidian .ob-cta { width: 100%; }
+  body.obsidian input:not([type="checkbox"]):not([type="radio"]),
+  body.obsidian select { width: 100%; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.obsidian * { transition: none !important; }
+}
+
+/* ========== Title artwork ==========
+   Add ob-donor, ob-request or ob-bank to the matching profile form. */
+
+/* Yggdrasil: the world tree behind every page */
+body.obsidian::before {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  right: -4vw; bottom: -2vh; width: min(70vw, 620px); aspect-ratio: 1; opacity: .13;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%20200%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M100%20190V95M100%20140L65%20105V75M65%20105L35%2095M100%20120L140%2090V60M140%2090L170%2082M100%2095V40M100%2070L80%2045M100%2062L122%2038M100%20188C80%20185%2065%20192%2045%20196M100%20188c20-3%2035%204%2055%208%27/%3E%3Cg%20fill%3D%27%23ff3b4a%27%3E%3Ccircle%20cx%3D%2765%27%20cy%3D%2770%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2793%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%27140%27%20cy%3D%2754%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%27175%27%20cy%3D%2780%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%27100%27%20cy%3D%2733%27%20r%3D%278%27/%3E%3Ccircle%20cx%3D%2777%27%20cy%3D%2740%27%20r%3D%276%27/%3E%3Ccircle%20cx%3D%27125%27%20cy%3D%2733%27%20r%3D%276%27/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+body.obsidian .ob-donor::before,
+body.obsidian .ob-request::before,
+body.obsidian .ob-bank::before {
+  display: block; flex: none; box-sizing: border-box; min-height: 92px; margin-bottom: 14px;
+  padding: 30px 16px 30px 100px; border-radius: 16px; border: 1px solid var(--edge);
+  color: #fff; font-weight: 700; font-size: 1.05rem; line-height: 1.6;
+}
+body.obsidian .ob-donor::before {
+  content: "One drop, one life";
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M32%205C22%2019%2013%2029%2013%2040a19%2019%200%200%200%2038%200C51%2029%2042%2019%2032%205Z%27/%3E%3Cpath%20d%3D%27M32%2049c-14-8-9-20%200-12%209-8%2014%204%200%2012Z%27/%3E%3C/svg%3E") 20px center / 60px no-repeat, linear-gradient(120deg, #7a0c1c, #1d070b);
+}
+body.obsidian .ob-request::before {
+  content: "Urgent help, close by";
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2034h13l6-18%2010%2036%208-26%205%208h14%27/%3E%3C/svg%3E") 20px center / 62px no-repeat, linear-gradient(120deg, #8a2408, #1d070b);
+}
+body.obsidian .ob-bank::before {
+  content: "Every unit, safely stored";
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%20fill%3D%27none%27%20stroke%3D%27%23ff5563%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M24%206h16M28%206v8M36%206v8M17%2014h30v30a8%208%200%200%201-8%208H25a8%208%200%200%201-8-8zM32%2052v9M32%2024v18M23%2033h18%27/%3E%3C/svg%3E") 20px center / 60px no-repeat, linear-gradient(120deg, #5a0a2e, #14070d);
+}
+
+/* ========== Role accents and richer banners ========== */
+body.obsidian .ob-donor   { --a:#ff3b5c; --b:#a80726; }
+body.obsidian .ob-request { --a:#ff8a2a; --b:#a93a00; }
+body.obsidian .ob-bank    { --a:#e0489e; --b:#7c0f55; }
+
+body.obsidian form.ob-donor, body.obsidian form.ob-request, body.obsidian form.ob-bank,
+body.obsidian .ob-card.ob-donor, body.obsidian .ob-card.ob-request, body.obsidian .ob-card.ob-bank {
+  border-color: color-mix(in srgb, var(--a) 55%, transparent) !important;
+  border-top: 4px solid var(--a) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 48px color-mix(in srgb, var(--a) 28%, transparent) !important;
+}
+body.obsidian .ob-donor::before, body.obsidian .ob-request::before, body.obsidian .ob-bank::before {
+  white-space: pre-line; min-height: 136px; padding: 36px 16px 36px 128px; line-height: 1.55;
+  font-size: 1.3rem; border-color: var(--a); background-size: 88px, auto, auto; background-position: 22px center, center, center;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.35), 0 8px 28px color-mix(in srgb, var(--a) 35%, transparent);
+}
+body.obsidian .ob-donor::before   { content: "One drop, one life\A Become someone's lifeline"; }
+body.obsidian .ob-request::before { content: "Urgent help, close by\A Find blood for your patient"; }
+body.obsidian .ob-bank::before    { content: "Every unit counts\A Store, share and save lives"; }
+
+body.obsidian .ob-donor::before, body.obsidian .ob-request::before, body.obsidian .ob-bank::before { background-color: var(--b); }
+
+body.obsidian .ob-donor h2, body.obsidian .ob-request h2, body.obsidian .ob-bank h2 {
+  padding-left: 12px; border-left: 4px solid var(--a);
+}
+body.obsidian .ob-donor input:focus, body.obsidian .ob-request input:focus, body.obsidian .ob-bank input:focus,
+body.obsidian .ob-donor select:focus, body.obsidian .ob-request select:focus, body.obsidian .ob-bank select:focus {
+  border-color: var(--a) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 28%, transparent), 0 0 20px color-mix(in srgb, var(--a) 40%, transparent) !important;
+}
+body.obsidian .ob-donor button[type="submit"], body.obsidian .ob-request button[type="submit"], body.obsidian .ob-bank button[type="submit"] {
+  background: linear-gradient(135deg, var(--a), var(--b)) !important;
+  border-color: var(--a) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 50%, transparent) !important;
+  font-size: 1.05rem;
+}
